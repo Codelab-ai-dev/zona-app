@@ -1,9 +1,9 @@
 import { useState } from 'react'
+import { Outlet, useOutletContext } from 'react-router'
 
 import type { MyTeam } from './types'
 import { QueryState } from '@/components/states'
 import { Label } from '@/components/ui/label'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 import { TeamOverviewPage } from './pages/team-overview-page'
@@ -19,26 +19,12 @@ import { TeamUniformsPage } from './pages/team-uniforms-page'
 import { TeamSettingsPage } from './pages/team-settings-page'
 import { useMyTeams, useTeam } from './api'
 
-const triggerClass =
-  'text-xs whitespace-nowrap text-gray-400 dark:text-gray-400 data-[state=active]:bg-gol-500/20 data-[state=active]:text-gol-400 dark:data-[state=active]:bg-gol-500/20 dark:data-[state=active]:text-gol-400 dark:data-[state=active]:border-transparent'
-
-const tabs = [
-  { value: 'overview', label: 'Resumen' },
-  { value: 'standings', label: 'Posiciones' },
-  { value: 'calendar', label: 'Calendario' },
-  { value: 'record', label: 'Estadísticas' },
-  { value: 'scorers', label: 'Goleadores' },
-  { value: 'players', label: 'Jugadores' },
-  { value: 'coaching', label: 'Cuerpo Técnico' },
-  { value: 'team', label: 'Mi Equipo' },
-  { value: 'uniforms', label: 'Uniformes' },
-  { value: 'settings', label: 'Configuración' },
-  { value: 'registrations', label: 'Solicitudes' },
-]
+import type { TeamSectionKey } from './sections'
 
 /**
- * Team owner dashboard. An owner may have several teams (GET /my-teams), so the
- * team comes from that list, never from the profile.
+ * Team owner dashboard layout. An owner may have several teams (GET /my-teams),
+ * so the team comes from that list, never from the profile. The sections are
+ * child routes (tabs in the dashboard header) and get the team from here.
  */
 export function DashboardPage() {
   const myTeams = useMyTeams()
@@ -70,8 +56,10 @@ function RegistrationsTab({ teamId }: { teamId: string }) {
   )
 }
 
+/** Context handed to each section route. */
+type TeamContext = { teamId: string }
+
 function TeamWorkspace({ teams }: { teams: MyTeam[] }) {
-  const [activeTab, setActiveTab] = useState('overview')
   const [selectedTeamId, setSelectedTeamId] = useState(teams[0]?.id ?? '')
   const teamId = teams.some((t) => t.id === selectedTeamId) ? selectedTeamId : (teams[0]?.id ?? '')
 
@@ -95,67 +83,39 @@ function TeamWorkspace({ teams }: { teams: MyTeam[] }) {
           </Select>
         </div>
       )}
-
-      <Tabs key={teamId} value={activeTab} onValueChange={setActiveTab} className="space-y-4 md:space-y-6">
-        <div className="w-full md:hidden">
-          <Select value={activeTab} onValueChange={setActiveTab}>
-            <SelectTrigger aria-label="Seleccionar vista" className="w-full bg-slate-800/50 border-white/10 text-white">
-              <SelectValue placeholder="Seleccionar vista" />
-            </SelectTrigger>
-            <SelectContent className="bg-slate-900 border-white/10">
-              {tabs.map((tab) => (
-                <SelectItem key={tab.value} value={tab.value} className="text-white hover:bg-slate-800">
-                  {tab.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="hidden md:block overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
-          <TabsList className="inline-flex w-auto md:grid md:w-full md:grid-cols-11 gap-1 min-w-max h-auto bg-slate-800/50 border border-white/10">
-            {tabs.map((tab) => (
-              <TabsTrigger key={tab.value} value={tab.value} className={triggerClass}>
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-
-        <TabsContent value="overview">
-          <TeamOverviewPage teamId={teamId} />
-        </TabsContent>
-        <TabsContent value="standings">
-          <TeamStandingsPage teamId={teamId} />
-        </TabsContent>
-        <TabsContent value="calendar">
-          <TeamCalendarPage teamId={teamId} />
-        </TabsContent>
-        <TabsContent value="record">
-          <TeamRecordPage teamId={teamId} />
-        </TabsContent>
-        <TabsContent value="scorers">
-          <TeamScorersPage teamId={teamId} />
-        </TabsContent>
-        <TabsContent value="players">
-          <PlayerManagementPage teamId={teamId} />
-        </TabsContent>
-        <TabsContent value="coaching">
-          <CoachingStaffPage teamId={teamId} />
-        </TabsContent>
-        <TabsContent value="team">
-          <TeamInfoPage teamId={teamId} />
-        </TabsContent>
-        <TabsContent value="uniforms">
-          <TeamUniformsPage teamId={teamId} />
-        </TabsContent>
-        <TabsContent value="settings">
-          <TeamSettingsPage />
-        </TabsContent>
-        <TabsContent value="registrations">
-          <RegistrationsTab teamId={teamId} />
-        </TabsContent>
-      </Tabs>
+      {/* key resets page-local state (dialogs, forms) on team change */}
+      <div key={teamId}>
+        <Outlet context={{ teamId } satisfies TeamContext} />
+      </div>
     </section>
   )
+}
+
+/** One team owner section, rendered as a child route of the dashboard. */
+export function TeamSection({ section }: { section: TeamSectionKey }) {
+  const { teamId } = useOutletContext<TeamContext>()
+  switch (section) {
+    case 'overview':
+      return <TeamOverviewPage teamId={teamId} />
+    case 'standings':
+      return <TeamStandingsPage teamId={teamId} />
+    case 'calendar':
+      return <TeamCalendarPage teamId={teamId} />
+    case 'record':
+      return <TeamRecordPage teamId={teamId} />
+    case 'scorers':
+      return <TeamScorersPage teamId={teamId} />
+    case 'players':
+      return <PlayerManagementPage teamId={teamId} />
+    case 'coaching':
+      return <CoachingStaffPage teamId={teamId} />
+    case 'team':
+      return <TeamInfoPage teamId={teamId} />
+    case 'uniforms':
+      return <TeamUniformsPage teamId={teamId} />
+    case 'settings':
+      return <TeamSettingsPage />
+    case 'registrations':
+      return <RegistrationsTab teamId={teamId} />
+  }
 }

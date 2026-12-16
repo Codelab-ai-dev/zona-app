@@ -73,8 +73,38 @@ describe('TeamStandingsPage', () => {
     const row = (await screen.findByRole('cell', { name: /Águilas FC/ })).closest('tr') as HTMLElement
     const cells = within(row).getAllByRole('cell').map((c) => c.textContent)
     expect(cells[1]).toContain('Águilas FC')
-    expect([cells[0], ...cells.slice(2)]).toEqual(['11°', '10', '7', '2', '1', '25', '8', '+17', '23'])
+    expect([cells[0], ...cells.slice(2)]).toEqual(['1', '10', '7', '2', '1', '25', '8', '+17', '23'])
+    expect(row).toHaveAttribute('aria-current', 'true')
     expect(requestsTo(fetchMock, STANDINGS)).toHaveLength(1)
+  })
+
+  it('says how far the team is from the leader and the team above, with league adjustments marked', async () => {
+    const row = (over: Partial<Standings>): Standings => ({ ...standing, ...over })
+    mockApi({
+      [TEAM]: { body: team },
+      [`GET /tournaments/${TOURNAMENT_ID}`]: { body: { id: TOURNAMENT_ID, name: 'Apertura 2024' } },
+      [STANDINGS]: listBody([
+        row({ team_id: 'a', team_name: 'Tigres FC', points: 30 }),
+        row({ team_id: 'b', team_name: 'Pumas', points: 26, points_adjustment: -3, adjustment_reason: 'Alineación indebida' }),
+        row({ points: 25 }),
+      ]),
+    })
+    renderWithProviders(<TeamStandingsPage teamId={TEAM_ID} />)
+
+    expect(await screen.findByText('A 1 punto del 2º · a 5 puntos del líder')).toBeInTheDocument()
+    expect(await screen.findByText(/Apertura 2024 · 3 equipos/)).toBeInTheDocument()
+    expect(screen.getByTitle('Alineación indebida')).toHaveTextContent('-3')
+    expect(screen.getByText(/El número junto a los puntos es un ajuste de la liga/)).toBeInTheDocument()
+  })
+
+  it('tells the leader its margin over the second', async () => {
+    mockApi({
+      [TEAM]: { body: team },
+      [STANDINGS]: listBody([standing, { ...standing, team_id: 'b', team_name: 'Pumas', points: 20 }]),
+    })
+    renderWithProviders(<TeamStandingsPage teamId={TEAM_ID} />)
+
+    expect(await screen.findByText('Líder por 3 puntos')).toBeInTheDocument()
   })
 
   it('shows an empty state when the team has no tournament (instead of loading forever)', async () => {
@@ -186,33 +216,63 @@ describe('TeamCalendarPage', () => {
 })
 
 describe('TeamRecordPage', () => {
-  it('shows the team record, goal average and cards', async () => {
-    mockApi({ [STATS]: listBody([teamStats]) })
+  /** The record page also loads the matches (and the team, to name rivals) for its charts. */
+  const recordApi = (stats: unknown, matches: Match[] = [match]) => ({
+    [STATS]: stats as { body: unknown },
+    [MATCHES]: listBody(matches),
+    [TEAM]: { body: { ...team, tournament_id: undefined } },
+  })
+  const tile = async (label: string) => (await screen.findByText(label)).parentElement?.children[1]?.textContent
+
+  it('shows the season totals as tiles and charts', async () => {
+    mockApi(recordApi(listBody([teamStats])))
     renderWithProviders(<TeamRecordPage teamId={TEAM_ID} />)
 
-    const tile = async (label: string) => (await screen.findByText(label)).closest('.rounded-xl')?.lastElementChild?.textContent
+    expect(await tile('Puntos')).toBe('23')
     expect(await tile('Jugados')).toBe('10')
-    expect(await tile('Ganados')).toBe('7')
-    expect(await tile('A Favor')).toBe('25')
-    expect(await tile('Promedio por Partido')).toBe('2.50')
+    expect(await tile('% de Victorias')).toBe('70%')
+    expect(await tile('Diferencia de Goles')).toBe('+17')
     expect(await tile('Tarjetas Amarillas')).toBe('12')
-    expect(await screen.findByText('Puntos')).toBeInTheDocument()
-    expect(screen.getByText('23')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Ganados: 7, Empatados: 2, Perdidos: 1' })).toBeInTheDocument()
+    expect(screen.getByText('Promedio por partido: 2.50 a favor')).toBeInTheDocument()
+    const goals = screen.getByText('A Favor').closest('div') as HTMLElement
+    expect(goals).toHaveTextContent('25')
+  })
+
+  it('lists each finished match with its rival and running points in the table view', async () => {
+    const second: Match = { ...match, id: 'm-2', round: 2, match_date: '2024-01-22T12:00:00Z', home_score: 0, away_score: 0 }
+    const unpublished: Match = { ...match, id: 'm-3', match_date: '2024-01-29T12:00:00Z', is_published: false }
+    mockApi(recordApi(listBody([teamStats]), [second, { ...match, round: 1 }, unpublished]))
+    renderWithProviders(<TeamRecordPage teamId={TEAM_ID} />)
+
+    const table = await screen.findByRole('table')
+    const rows = within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent))
+    expect(rows).toEqual([
+      ['J1', 'Tigres FC', '3', '1', '3'],
+      ['J2', 'Tigres FC', '0', '0', '4'],
+    ])
+  })
+
+  it('explains the per-match charts before the first match', async () => {
+    mockApi(recordApi(listBody([teamStats]), []))
+    renderWithProviders(<TeamRecordPage teamId={TEAM_ID} />)
+
+    expect(await screen.findByText(/aparecen cuando el equipo juegue su primer partido/)).toBeInTheDocument()
   })
 
   it('shows the empty state when there are no stats', async () => {
-    mockApi({ [STATS]: listBody([]) })
+    mockApi(recordApi(listBody([])))
     renderWithProviders(<TeamRecordPage teamId={TEAM_ID} />)
 
     expect(await screen.findByText('No hay información para mostrar')).toBeInTheDocument()
   })
 
   it('shows the API error and retries', async () => {
-    mockApi({ [STATS]: serverError })
+    mockApi(recordApi(serverError))
     const { user } = renderWithProviders(<TeamRecordPage teamId={TEAM_ID} />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Error interno del servidor')
-    mockApi({ [STATS]: listBody([teamStats]) })
+    mockApi(recordApi(listBody([teamStats])))
     await user.click(screen.getByRole('button', { name: 'Reintentar' }))
 
     expect(await screen.findByText('Jugados')).toBeInTheDocument()

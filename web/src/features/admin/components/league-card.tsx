@@ -1,6 +1,10 @@
-import { Edit, Settings, Trash2 } from 'lucide-react'
+import { Edit, Power, Settings2, Trash2 } from 'lucide-react'
+
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+
 import type { League } from '../types'
+import { StatusPill, formatDay, initials, panel } from './admin-ui'
 
 interface LeagueCardProps {
   league: League
@@ -12,66 +16,58 @@ interface LeagueCardProps {
   onDelete: () => void
 }
 
-const ghost = 'bg-slate-700/50 border-white/10 text-gray-400 hover:text-white hover:bg-slate-700 h-7 px-2'
+const action = 'h-8 gap-1.5 rounded-lg border-white/15 bg-white/5 px-2 text-xs sm:px-2.5 text-white/80 hover:bg-white/10 hover:text-white'
 
 export function LeagueCard({ league, busy, onEdit, onFeatures, onDeactivate, onActivate, onDelete }: LeagueCardProps) {
   return (
-    <div className="rounded-xl bg-slate-800/50 border border-white/10 p-3 md:p-4 hover:bg-slate-800/70 transition-all">
-      <div className="flex items-start gap-3 mb-3">
+    <article aria-label={league.name} className={cn(panel, 'relative flex flex-col overflow-hidden', !league.is_active && 'opacity-80')}>
+      <div aria-hidden="true" className="gol-stripes pointer-events-none absolute inset-x-0 top-0 h-20 opacity-30 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
+      <div className="relative flex items-start gap-3 p-4 pb-3">
         {league.logo ? (
-          <img
-            src={league.logo}
-            alt={`Logo de ${league.name}`}
-            className="w-10 h-10 md:w-12 md:h-12 object-contain rounded-lg bg-slate-700/50 flex-shrink-0"
-          />
+          <img src={league.logo} alt={`Logo de ${league.name}`} className="size-12 shrink-0 rounded-xl border border-white/10 bg-slate-900 object-contain" />
         ) : (
-          <div className="w-10 h-10 md:w-12 md:h-12 rounded-lg bg-gol-500/20 flex items-center justify-center flex-shrink-0">
-            <span className="text-gol-400 font-bold text-sm">{league.name.charAt(0)}</span>
-          </div>
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-gol-400/20 bg-slate-900 font-display text-base font-extrabold text-gol-300" aria-hidden="true">
+            {initials(league.name)}
+          </span>
         )}
-        <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-white text-sm md:text-base truncate">{league.name}</h3>
-          <p className="text-[10px] md:text-xs text-gray-500 truncate">/{league.slug}</p>
-          <div className="flex flex-wrap gap-1 mt-1.5">
-            <span className={`px-1.5 py-0.5 rounded text-[10px] ${league.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-gray-500/20 text-gray-400'}`}>
-              {league.is_active ? 'Activa' : 'Inactiva'}
-            </span>
-            <span className={`px-1.5 py-0.5 rounded text-[10px] ${league.product_mode === 'full' ? 'bg-blue-500/20 text-blue-400' : 'bg-amber-500/20 text-amber-400'}`}>
-              {league.product_mode === 'full' ? 'Completo' : 'Web'}
-            </span>
-          </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate font-semibold text-white">{league.name}</h3>
+          <p className="truncate text-xs text-white/50">/{league.slug}</p>
         </div>
+        <StatusPill active={league.is_active} feminine />
       </div>
 
-      {league.description && <p className="text-xs text-gray-400 mb-3 line-clamp-2">{league.description}</p>}
+      <div className="relative flex-1 space-y-3 px-4 pb-4">
+        {league.description ? <p className="line-clamp-2 text-sm text-white/70">{league.description}</p> : <p className="text-sm italic text-white/40">Sin descripción</p>}
+        <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+          <div className="flex gap-1">
+            <dt className="text-white/50">Plan</dt>
+            <dd className={league.product_mode === 'full' ? 'font-medium text-gol-300' : 'font-medium text-white/80'}>{league.product_mode === 'full' ? 'Completo' : 'Web'}</dd>
+          </div>
+          <div className="flex gap-1">
+            <dt className="text-white/50">Creada</dt>
+            <dd className="text-white/80">{formatDay(league.created_at)}</dd>
+          </div>
+        </dl>
+      </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={onEdit} aria-label={`Editar ${league.name}`} className={ghost}>
-          <Edit className="w-3 h-3" aria-hidden="true" />
+      <div className="relative flex flex-wrap items-center gap-1.5 border-t border-white/10 px-4 py-3 sm:gap-2">
+        <Button variant="outline" size="sm" onClick={onEdit} aria-label={`Editar ${league.name}`} className={action}>
+          <Edit className="size-3.5" aria-hidden="true" />
+          Editar
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onFeatures}
-          className="bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20 h-7 px-2"
-          title="Configurar features"
-          aria-label={`Configurar features de ${league.name}`}
-        >
-          <Settings className="w-3 h-3" aria-hidden="true" />
+        <Button variant="outline" size="sm" onClick={onFeatures} title="Configurar features" aria-label={`Configurar features de ${league.name}`} className={action}>
+          <Settings2 className="size-3.5" aria-hidden="true" />
+          Features
         </Button>
         {league.is_active ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onDeactivate}
-            disabled={busy}
-            aria-label="Desactivar liga"
-            className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20 h-7 px-2 text-[10px]"
-          >
+          <Button variant="outline" size="sm" onClick={onDeactivate} disabled={busy} aria-label="Desactivar liga" className={cn(action, 'text-white/70')}>
+            <Power className="size-3.5" aria-hidden="true" />
             Desactivar
           </Button>
         ) : (
-          <Button variant="outline" size="sm" onClick={onActivate} disabled={busy} className={`${ghost} text-[10px]`}>
+          <Button variant="outline" size="sm" onClick={onActivate} disabled={busy} className={cn(action, 'border-gol-400/40 bg-gol-400/10 text-gol-200 hover:bg-gol-400/20')}>
+            <Power className="size-3.5" aria-hidden="true" />
             Activar
           </Button>
         )}
@@ -80,11 +76,12 @@ export function LeagueCard({ league, busy, onEdit, onFeatures, onDeactivate, onA
           size="sm"
           onClick={onDelete}
           aria-label={`Eliminar ${league.name}`}
-          className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20 h-7 px-2 ml-auto"
+          title="Eliminar liga"
+          className="ml-auto size-8 rounded-lg border-red-500/20 bg-red-500/10 p-0 text-red-400 hover:bg-red-500/20 hover:text-red-300"
         >
-          <Trash2 className="w-3 h-3" aria-hidden="true" />
+          <Trash2 className="size-3.5" aria-hidden="true" />
         </Button>
       </div>
-    </div>
+    </article>
   )
 }

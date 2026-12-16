@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useLocation } from 'react-router'
 
 const BASE = 'Zona OS'
+const AUTH = /^\/(login|recuperar-contrasena|reset-password)/
 
 /** Titles by path prefix (most specific first). */
 const titles: [RegExp, string][] = [
@@ -24,7 +25,9 @@ export function DocumentTitle() {
   const { pathname } = useLocation()
   useEffect(() => {
     const match = titles.find(([re]) => re.test(pathname))
-    document.title = match ? `${match[1]} · ${BASE}` : `${BASE} · Zona Gol`
+    // Auth screens are Zona Gol only, without the Zona OS umbrella.
+    const base = AUTH.test(pathname) ? 'Zona Gol' : BASE
+    document.title = match ? `${match[1]} · ${base}` : `${BASE} · Zona Gol`
   }, [pathname])
   return null
 }

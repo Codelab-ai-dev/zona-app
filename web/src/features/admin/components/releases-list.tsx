@@ -16,6 +16,8 @@ import { QueryState } from '@/components/states'
 import { ApiError } from '@/lib/api/client'
 import { useDeleteStorageObject, useGetStorageUrl, useStorageObjects, type StorageObject } from '../api'
 import { formatDate, formatFileSize } from './apk-utils'
+import { panel } from './admin-ui'
+import { cn } from '@/lib/utils'
 
 const fileName = (release: StorageObject) => release.key.split('/').pop() ?? release.key
 
@@ -67,16 +69,16 @@ export function ReleasesList({ leagueId, readOnly = false }: { leagueId: string;
 
   return (
     <>
-      <div className="rounded-xl bg-slate-800/50 border border-white/10 p-4 md:p-6 space-y-4">
+      <div className={cn(panel, 'space-y-4 p-4 sm:p-5')}>
         <div className="flex items-center justify-between">
-          <h3 className="text-sm md:text-base font-semibold text-white">Versiones Disponibles</h3>
+          <h3 className="text-base font-semibold text-white">Versiones Disponibles</h3>
           <Button
             variant="ghost"
             size="sm"
             aria-label="Actualizar versiones"
             onClick={() => void releases.refetch()}
             disabled={releases.isFetching}
-            className="text-gray-400 hover:text-white hover:bg-slate-700/50 h-7 px-2"
+            className="size-8 rounded-lg p-0 text-white/60 hover:bg-white/10 hover:text-white"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
           </Button>
@@ -88,30 +90,32 @@ export function ReleasesList({ leagueId, readOnly = false }: { leagueId: string;
             isEmpty={(res) => res.data.length === 0}
             empty={
               <div className="py-8 text-center">
-                <div className="w-12 h-12 rounded-xl bg-slate-700/50 flex items-center justify-center mx-auto mb-3">
-                  <Smartphone className="w-6 h-6 text-gray-500" aria-hidden="true" />
+                <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-xl bg-white/5">
+                  <Smartphone className="size-6 text-white/40" aria-hidden="true" />
                 </div>
-                <p className="text-gray-500 text-sm">No hay versiones disponibles para esta liga</p>
+                <p className="text-sm text-white/60">No hay versiones disponibles para esta liga</p>
               </div>
             }
           >
             {(res) => (
-              <div className="overflow-x-auto rounded-lg border border-white/10 bg-slate-700/30">
+              <div className="overflow-x-auto rounded-xl border border-white/10">
                 <Table>
                   <TableHeader>
-                    <TableRow>
-                      <TableHead>Archivo</TableHead>
-                      <TableHead>Tamaño</TableHead>
-                      <TableHead>Fecha</TableHead>
-                      <TableHead className="text-right">Acciones</TableHead>
+                    <TableRow className="border-white/10 hover:bg-transparent">
+                      <TableHead className="text-xs text-white/50">Archivo</TableHead>
+                      <TableHead className="text-xs text-white/50">Tamaño</TableHead>
+                      <TableHead className="text-xs text-white/50">Fecha</TableHead>
+                      <TableHead className="text-right text-xs text-white/50">Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {res.data.map((release) => (
-                      <TableRow key={release.key}>
-                        <TableCell className="text-sm font-medium">{fileName(release)}</TableCell>
-                        <TableCell className="text-sm">{formatFileSize(release.size)}</TableCell>
-                        <TableCell className="text-sm">{formatDate(release.created_at)}</TableCell>
+                      <TableRow key={release.key} className="border-white/10 hover:bg-white/[0.03]">
+                        <TableCell className="text-sm font-medium text-white">
+                          {fileName(release)}
+                        </TableCell>
+                        <TableCell className="text-sm tabular-nums text-white/70">{formatFileSize(release.size)}</TableCell>
+                        <TableCell className="text-sm text-white/70">{formatDate(release.created_at)}</TableCell>
                         <TableCell className="space-x-1 text-right">
                           <Button
                             variant="ghost"

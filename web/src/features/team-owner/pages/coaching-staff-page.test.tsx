@@ -34,6 +34,24 @@ describe('CoachingStaffPage', () => {
     expect(screen.getByText('Entrenador Principal')).toBeInTheDocument()
   })
 
+  it('puts the head coach first, then the staff by role, and the inactive members last', async () => {
+    const doctor = { ...staffMember, id: 's-2', name: 'Ana Ríos', role: 'Médico', cedula: '42' }
+    const assistant = { ...staffMember, id: 's-3', name: 'Beto Luna', role: 'Asistente Técnico' }
+    const former = { ...staffMember, id: 's-4', name: 'Eva Paz', role: 'Preparador Físico', is_active: false }
+    mockApi({ [LIST]: listBody([doctor, former, staffMember, assistant]) })
+    renderPage()
+
+    await screen.findByText('Carlos García')
+    const section = (name: string) => screen.getByRole('region', { name })
+    const names = (el: HTMLElement) => within(el).getAllByRole('article').map((a) => a.getAttribute('aria-label'))
+    expect(names(section('Entrenador principal'))).toEqual(['Carlos García'])
+    expect(names(section('Staff'))).toEqual(['Beto Luna', 'Ana Ríos'])
+    expect(names(section('Inactivos'))).toEqual(['Eva Paz'])
+    expect(within(section('Staff')).getByText(/Cédula 42/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Activar a Eva Paz' })).toBeInTheDocument()
+    expect(screen.getByText('3 miembros activos · 1 inactivo')).toBeInTheDocument()
+  })
+
   it('shows the empty state', async () => {
     mockApi({ [LIST]: listBody([]) })
     renderPage()

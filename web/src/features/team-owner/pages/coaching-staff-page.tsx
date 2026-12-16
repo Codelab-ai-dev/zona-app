@@ -35,7 +35,12 @@ import { CoachingStaffForm } from '../components/coaching-staff-form'
 import { CoachingStaffRow } from '../components/coaching-staff-row'
 import { pageSubtitle, pageTitle } from '../glass'
 
-const roles = ['Entrenador Principal', 'Asistente Técnico', 'Preparador Físico', 'Médico', 'Kinesiologo', 'Nutricionista']
+const HEAD_COACH = 'Entrenador Principal'
+const roles = [HEAD_COACH, 'Asistente Técnico', 'Preparador Físico', 'Médico', 'Kinesiologo', 'Nutricionista']
+
+/** Role order of the form, then name; roles outside the list go last. */
+const rank = (role: string) => (roles.includes(role) ? roles.indexOf(role) : roles.length)
+const byRole = (a: CoachingStaff, b: CoachingStaff) => rank(a.role) - rank(b.role) || a.name.localeCompare(b.name, 'es')
 
 export function CoachingStaffPage({ teamId }: { teamId: string }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -90,12 +95,15 @@ export function CoachingStaffPage({ teamId }: { teamId: string }) {
 
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-          <h2 className={pageTitle}>Gestión de Cuerpo Técnico</h2>
-          <p className={pageSubtitle}>Administra el cuerpo técnico de tu equipo</p>
+          <h2 className={pageTitle}>Cuerpo Técnico</h2>
+          <p className={pageSubtitle}>
+            {activeCount} {activeCount === 1 ? 'miembro activo' : 'miembros activos'}
+            {staffList.length > activeCount && ` · ${staffList.length - activeCount} ${staffList.length - activeCount === 1 ? 'inactivo' : 'inactivos'}`}
+          </p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button disabled={atLimit} className="backdrop-blur-md bg-gol-500/80 hover:bg-gol-500/90 text-slate-950 border-0 shadow-lg rounded-xl w-full sm:w-auto">
+            <Button disabled={atLimit} className="h-10 w-full bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300 sm:w-auto">
               <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
               {atLimit ? 'Límite Alcanzado' : 'Nuevo Miembro'}
             </Button>
@@ -121,21 +129,52 @@ export function CoachingStaffPage({ teamId }: { teamId: string }) {
           </div>
         }
       >
-        {(res) => (
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            {res.data.map((member) => (
-              <CoachingStaffRow
-                key={member.id}
-                staff={member}
-                onEdit={() => setEditStaff(member)}
-                onDeactivate={() => setDeleteStaffId(member.id)}
-                onReactivate={() => void handleReactivate(member)}
-                onCredential={qrEnabled ? () => setCredentialStaff(member) : undefined}
-                reactivating={reactivatingId === member.id}
-              />
-            ))}
-          </div>
-        )}
+        {(res) => {
+          const card = (member: CoachingStaff, featured = false) => (
+            <CoachingStaffRow
+              staff={member}
+              featured={featured}
+              onEdit={() => setEditStaff(member)}
+              onDeactivate={() => setDeleteStaffId(member.id)}
+              onReactivate={() => void handleReactivate(member)}
+              onCredential={qrEnabled ? () => setCredentialStaff(member) : undefined}
+              reactivating={reactivatingId === member.id}
+            />
+          )
+          const active = res.data.filter((m) => m.is_active).sort(byRole)
+          const inactive = res.data.filter((m) => !m.is_active).sort(byRole)
+          // The first head coach leads the page; everyone else follows in role order.
+          const head = active.find((m) => m.role === HEAD_COACH)
+          const rest = active.filter((m) => m !== head)
+          return (
+            <div className="space-y-6">
+              {head && <section aria-label="Entrenador principal">{card(head, true)}</section>}
+              {rest.length > 0 && (
+                <section aria-label={head ? 'Staff' : 'Activos'}>
+                  {head && <h3 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-white/60">Staff</h3>}
+                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {rest.map((m) => (
+                      <li key={m.id}>{card(m)}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {inactive.length > 0 && (
+                <section aria-label="Inactivos">
+                  <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/60">
+                    Inactivos
+                    <span className="tabular-nums text-white/40">{inactive.length}</span>
+                  </h3>
+                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {inactive.map((m) => (
+                      <li key={m.id}>{card(m)}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          )
+        }}
       </QueryState>
 
       <AlertDialog open={Boolean(deleteStaffId)} onOpenChange={(open) => !open && setDeleteStaffId(null)}>

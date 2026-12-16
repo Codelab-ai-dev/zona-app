@@ -1,5 +1,9 @@
 import {
   BadgeCheck,
+  BarChart3,
+  ClipboardList,
+  Shield,
+  Users,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -17,6 +21,7 @@ import {
   Settings,
   ShieldAlert,
   Shirt,
+  Smartphone,
   Target,
   Trophy,
   Wallet,
@@ -36,7 +41,10 @@ const STEP = 0.7
 const DRAG_THRESHOLD = 6
 
 const sections: Record<string, { icon: LucideIcon; group: string }> = {
-  '/admin': { icon: Gauge, group: 'General' },
+  '/admin': { icon: Gauge, group: 'Sistema' },
+  '/admin/ligas': { icon: Trophy, group: 'Sistema' },
+  '/admin/usuarios': { icon: Users, group: 'Sistema' },
+  '/admin/app-movil': { icon: Smartphone, group: 'Sistema' },
   '/liga-admin': { icon: Gauge, group: 'Competición' },
   '/liga-admin/torneos': { icon: Trophy, group: 'Competición' },
   '/liga-admin/grupos': { icon: LayoutGrid, group: 'Competición' },
@@ -54,6 +62,17 @@ const sections: Record<string, { icon: LucideIcon; group: string }> = {
   '/liga-admin/finanzas': { icon: Wallet, group: 'Administración' },
   '/liga-admin/whatsapp': { icon: MessageCircle, group: 'Administración' },
   '/liga-admin/ajustes': { icon: Settings, group: 'Administración' },
+  '/mi-equipo': { icon: Gauge, group: 'Competición' },
+  '/mi-equipo/posiciones': { icon: ListOrdered, group: 'Competición' },
+  '/mi-equipo/calendario': { icon: CalendarDays, group: 'Competición' },
+  '/mi-equipo/estadisticas': { icon: BarChart3, group: 'Competición' },
+  '/mi-equipo/goleadores': { icon: Target, group: 'Competición' },
+  '/mi-equipo/jugadores': { icon: Users, group: 'Equipo y jugadores' },
+  '/mi-equipo/cuerpo-tecnico': { icon: ClipboardList, group: 'Equipo y jugadores' },
+  '/mi-equipo/equipo': { icon: Shield, group: 'Equipo y jugadores' },
+  '/mi-equipo/uniformes': { icon: Shirt, group: 'Equipo y jugadores' },
+  '/mi-equipo/solicitudes': { icon: Inbox, group: 'Equipo y jugadores' },
+  '/mi-equipo/configuracion': { icon: Settings, group: 'Administración' },
 }
 const iconFor = (to: string) => sections[to]?.icon ?? LayoutGrid
 const groupFor = (to: string) => sections[to]?.group ?? 'Otras secciones'
@@ -320,7 +339,7 @@ function SectionPalette({ items, open, onOpenChange }: { items: NavItem[]; open:
           <CommandGroup key={group} heading={group}>
             {entries.map((item) => {
               const Icon = iconFor(item.to)
-              const current = item.to === pathname
+              const current = item.to === pathname.replace(/(.)\/+$/, '$1')
               return (
                 <CommandItem
                   key={item.to}

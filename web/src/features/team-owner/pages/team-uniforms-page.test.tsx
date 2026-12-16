@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, it, expect } from 'vitest'
 
 import { mockApi, renderWithProviders, requestsTo } from '@/test/render'
@@ -84,5 +84,31 @@ describe('TeamUniformsPage', () => {
     expect(hex).toHaveAttribute('aria-invalid', 'true')
     expect(hex).toHaveValue('ROJO')
     expect(screen.queryByText('Equipo actualizado')).not.toBeInTheDocument()
+  })
+
+  it('applies a quick color, marks the kit as modified and counts the pending changes', async () => {
+    const fetchMock = mockApi({ [GET]: { body: coloredTeam }, [PATCH]: { body: coloredTeam } })
+    const { user } = renderWithProviders(<TeamUniformsPage teamId={TEAM_ID} />)
+
+    const away = await screen.findByRole('region', { name: 'Uniforme Visitante' })
+    expect(within(away).queryByText('Modificado')).not.toBeInTheDocument()
+    await user.click(within(away).getByRole('button', { name: 'Blanco para Short Visitante' }))
+
+    expect(screen.getByLabelText('Short Visitante (hex)')).toHaveValue('#FFFFFF')
+    expect(within(away).getByRole('button', { name: 'Blanco para Short Visitante' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(away).getByText('Modificado')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('1 cambio sin guardar')
+
+    await user.click(screen.getByRole('button', { name: 'Guardar Cambios' }))
+    expect(await screen.findByText('Equipo actualizado')).toBeInTheDocument()
+    expect(requestsTo(fetchMock, PATCH)).toEqual([{ away_secondary_color: '#FFFFFF' }])
+  })
+
+  it('marks the kits that have no colors yet', async () => {
+    mockApi({ [GET]: { body: coloredTeam } })
+    renderWithProviders(<TeamUniformsPage teamId={TEAM_ID} />)
+
+    expect(await within(await screen.findByRole('region', { name: 'Alternativo 1' })).findByText('Sin definir')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Uniforme Local' })).queryByText('Sin definir')).not.toBeInTheDocument()
   })
 })

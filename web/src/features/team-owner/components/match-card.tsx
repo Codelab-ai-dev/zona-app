@@ -18,21 +18,20 @@ export function matchResult(match: Match, teamId: string): MatchResult {
   return own > other ? 'win' : own < other ? 'loss' : 'draw'
 }
 
+/** One side of the fixture: crest on top, then the name and its role, centered. */
 function TeamSide({ name, own, side }: { name: string; own: boolean; side: 'Local' | 'Visitante' }) {
-  const avatar = (
-    <Avatar className="w-8 h-8 sm:w-10 sm:h-10 border border-white/20" aria-hidden="true">
-      <AvatarFallback className="bg-slate-700 text-white text-xs">{initials(name)}</AvatarFallback>
-    </Avatar>
-  )
-  const label = (
-    <div className={cn('min-w-0', side === 'Visitante' && 'text-right')}>
-      <p className={cn('font-semibold text-xs sm:text-sm truncate drop-shadow', own ? 'text-gol-300' : 'text-white')}>{name}</p>
-      <p className="text-[10px] sm:text-xs text-white/60">{side}</p>
-    </div>
-  )
   return (
-    <div className={cn('flex-1 flex items-center gap-2 sm:gap-3', side === 'Visitante' && 'justify-end')}>
-      {side === 'Local' ? (<>{avatar}{label}</>) : (<>{label}{avatar}</>)}
+    <div className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+      <Avatar className="w-10 h-10 sm:w-12 sm:h-12 border border-white/20" aria-hidden="true">
+        <AvatarFallback className="bg-slate-700 text-white text-xs">{initials(name)}</AvatarFallback>
+      </Avatar>
+      <div className="w-full min-w-0">
+        {/* Long names wrap to two lines instead of pushing the crest out of the card. */}
+        <p title={name} className={cn('font-semibold text-xs sm:text-sm leading-tight line-clamp-2 break-words drop-shadow', own ? 'text-gol-300' : 'text-white')}>
+          {name}
+        </p>
+        <p className="mt-0.5 text-[10px] sm:text-xs text-white/60">{side}</p>
+      </div>
     </div>
   )
 }
@@ -66,10 +65,10 @@ export function MatchCard({ match, teamId, homeName, awayName, onViewReport }: M
         !isFinished && 'bg-white/10 border-white/20',
       )}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
         <TeamSide name={homeName} own={homeOwn} side="Local" />
 
-        <div className="flex-shrink-0 text-center px-2 sm:px-4">
+        <div className="flex flex-col items-center pt-1.5 text-center px-1 sm:px-4 sm:pt-2">
           {isFinished ? (
             <div className="flex items-center gap-1 sm:gap-2">
               <span className={cn('text-lg sm:text-2xl font-bold', homeOwn ? scoreTone(result) : 'text-white')}>{match.home_score}</span>

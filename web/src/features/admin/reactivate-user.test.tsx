@@ -12,13 +12,14 @@ const inactive: User = { id: 'u-ina', name: 'Iván Inactivo', email: 'ivan@test.
 const setup = (patch: { status?: number; body?: unknown } = { body: {} }) => {
   const fetchMock = mockApi({
     'GET /users': { body: { data: [active, inactive], page: { limit: 50, offset: 0 } } },
+    'GET /leagues/admin': { body: { data: [], page: { limit: 100, offset: 0, total: 0 } } },
     'PATCH /admin/users/u-act': patch,
     'PATCH /admin/users/u-ina': patch,
   })
   return { fetchMock, ...renderWithProviders(<UsersManagement />) }
 }
 
-const row = async (name: string) => (await screen.findByRole('cell', { name })).closest('tr')!
+const row = async (name: string) => (await screen.findByText(name)).closest('li')!
 
 describe('user activation (#52)', () => {
   it('reactivates an inactive account', async () => {

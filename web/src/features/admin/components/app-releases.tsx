@@ -1,7 +1,11 @@
 import { useState } from 'react'
 import { Smartphone } from 'lucide-react'
+
 import { QueryState } from '@/components/states'
+import { cn } from '@/lib/utils'
+
 import { useAdminLeagues } from '../api'
+import { PageHeader, panel } from './admin-ui'
 import { ApkUploadCard } from './apk-upload-card'
 import { ReleasesList } from './releases-list'
 
@@ -12,23 +16,24 @@ export function AppReleases() {
   const [leagueId, setLeagueId] = useState('')
 
   return (
-    <div className="space-y-4 md:space-y-6">
-      <div className="flex items-start gap-3">
-        <div className="p-2 md:p-2.5 rounded-lg bg-gol-500/20">
-          <Smartphone className="w-5 h-5 md:w-6 md:h-6 text-gol-400" aria-hidden="true" />
-        </div>
-        <div>
-          <h2 className="text-lg md:text-xl font-bold text-white">Gestión de Versiones APK</h2>
-          <p className="text-gray-500 text-sm">Administra las versiones del APK</p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Gestión de Versiones APK" subtitle="Sube y administra la app de Android de cada liga" />
 
       <QueryState query={leagues} loadingLabel="Cargando ligas…" isEmpty={(res) => res.data.length === 0}>
         {(res) => (
-          <>
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
             <ApkUploadCard leagues={res.data} leagueId={leagueId} onLeagueChange={setLeagueId} />
-            {leagueId && <ReleasesList leagueId={leagueId} />}
-          </>
+            {leagueId ? (
+              <ReleasesList leagueId={leagueId} />
+            ) : (
+              <div className={cn(panel, 'flex flex-col items-center justify-center gap-3 border-dashed px-6 py-12 text-center')}>
+                <span className="flex size-12 items-center justify-center rounded-xl bg-gol-400/10 text-gol-300">
+                  <Smartphone className="size-6" aria-hidden="true" />
+                </span>
+                <p className="text-sm text-white/60">Elige una liga para ver sus versiones publicadas.</p>
+              </div>
+            )}
+          </div>
         )}
       </QueryState>
     </div>

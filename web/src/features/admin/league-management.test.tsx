@@ -16,6 +16,29 @@ function setup(extra: Record<string, { status?: number; body?: unknown }> = {}) 
 }
 
 describe('LeagueManagement list', () => {
+  it('says how many leagues there are and how many are active', async () => {
+    setup()
+    expect(await screen.findByText('2 ligas · 1 activa')).toBeInTheDocument()
+  })
+
+  it('searches by name or slug and filters by status', async () => {
+    const { user } = setup()
+    await screen.findByText('Liga Premier')
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar liga' }), 'ascenso')
+    expect(screen.getByText('Liga Ascenso')).toBeInTheDocument()
+    expect(screen.queryByText('Liga Premier')).not.toBeInTheDocument()
+
+    await user.clear(screen.getByRole('searchbox', { name: 'Buscar liga' }))
+    const filters = screen.getByRole('group', { name: 'Filtrar por estado' })
+    await user.click(within(filters).getByRole('button', { name: 'Activas (1)' }))
+    expect(screen.getByText('Liga Premier')).toBeInTheDocument()
+    expect(screen.queryByText('Liga Ascenso')).not.toBeInTheDocument()
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar liga' }), 'ascenso')
+    expect(screen.getByText('Ninguna liga coincide con la búsqueda')).toBeInTheDocument()
+  })
+
   it('shows the loading state first', () => {
     setup()
     expect(screen.getByText('Cargando ligas…')).toBeInTheDocument()

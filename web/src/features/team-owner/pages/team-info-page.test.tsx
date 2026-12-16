@@ -34,8 +34,18 @@ describe('TeamInfoPage', () => {
     expect(await screen.findByRole('heading', { name: 'Águilas FC' })).toBeInTheDocument()
     expect(screen.getByText('/aguilas-fc')).toBeInTheDocument()
     expect(screen.getByText('Equipo histórico')).toBeInTheDocument()
-    expect(screen.getByText('Estado: Activo')).toBeInTheDocument()
-    expect(screen.getByText('Fundado: 1 de enero de 2024')).toBeInTheDocument()
+    expect(screen.getByText('Activo')).toBeInTheDocument()
+    expect(screen.getByText('Grupo A')).toBeInTheDocument()
+    expect(screen.getByText('1 de enero de 2024')).toBeInTheDocument()
+    expect(screen.getByText('Sin colores')).toBeInTheDocument()
+  })
+
+  it('shows the home kit colors and invites to add a description', async () => {
+    mockApi({ [GET]: { body: { ...team, home_primary_color: '#ff0000', home_secondary_color: '#ffffff' } }, ...sideData })
+    renderPage()
+
+    expect(await screen.findByText('#ff0000, #ffffff')).toBeInTheDocument()
+    expect(screen.getByText(/Sin descripción/)).toBeInTheDocument()
   })
 
   it('shows the API error and reloads on retry', async () => {

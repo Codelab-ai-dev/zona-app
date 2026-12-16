@@ -7,6 +7,9 @@ import type { LeagueCapabilities } from './league-capabilities'
  */
 const tabs: { to: string; label: string }[] = [
   { to: '/admin', label: 'Resumen' },
+  { to: '/admin/ligas', label: 'Ligas' },
+  { to: '/admin/usuarios', label: 'Usuarios' },
+  { to: '/admin/app-movil', label: 'App Móvil' },
   { to: '/liga-admin', label: 'Resumen' },
   { to: '/liga-admin/torneos', label: 'Torneos' },
   { to: '/liga-admin/equipos', label: 'Equipos' },
@@ -24,7 +27,7 @@ const tabs: { to: string; label: string }[] = [
   { to: '/liga-admin/finanzas', label: 'Finanzas' },
   { to: '/liga-admin/whatsapp', label: 'WhatsApp' },
   { to: '/liga-admin/ajustes', label: 'Configuración' },
-  { to: '/mi-equipo', label: 'Mi Equipo' },
+  { to: '/mi-equipo', label: 'Resumen' },
   { to: '/play/admin', label: 'Zona Play' },
 ]
 
