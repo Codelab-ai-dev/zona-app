@@ -31,7 +31,7 @@ export function TeamBalanceDialog({ leagueId, team, onClose }: { leagueId: strin
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[95vw] md:max-w-2xl bg-gray-900 border-white/20 text-white max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-[95vw] md:max-w-2xl bg-slate-900 border-white/10 text-white max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3">
             <TeamAvatar name={team.team_name} logo={team.team_logo} size="lg" />
@@ -43,8 +43,8 @@ export function TeamBalanceDialog({ leagueId, team, onClose }: { leagueId: strin
         {balance.isError && <ErrorState error={balance.error} onRetry={() => void balance.refetch()} />}
         <div className="grid grid-cols-3 gap-2 sm:gap-4 mt-4">
           <Summary label="Total Cargos" value={formatMoney(totals.total_charges, currency)} tone="text-white" />
-          <Summary label="Total Pagado" value={formatMoney(totals.total_paid, currency)} tone="text-emerald-400" />
-          <Summary label="Saldo Pendiente" value={formatMoney(totals.pending_balance, currency)} tone={Number(totals.pending_balance) > 0 ? 'text-red-400' : 'text-emerald-400'} />
+          <Summary label="Total Pagado" value={formatMoney(totals.total_paid, currency)} tone="text-gol-300" />
+          <Summary label="Saldo Pendiente" value={formatMoney(totals.pending_balance, currency)} tone={Number(totals.pending_balance) > 0 ? 'text-red-400' : 'text-gol-300'} />
         </div>
 
         <div className="mt-6">
@@ -67,7 +67,7 @@ export function TeamBalanceDialog({ leagueId, team, onClose }: { leagueId: strin
                     <p className="text-xs text-white/50 mt-1">{new Date(tx.transaction_date).toLocaleDateString('es-ES')}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className={`font-semibold ${tx.is_income ? 'text-emerald-400' : 'text-white'}`}>
+                    <p className={`font-semibold ${tx.is_income ? 'text-gol-300' : 'text-white'}`}>
                       {tx.is_income ? '+' : '-'}
                       {formatMoney(tx.amount, currency)}
                     </p>
@@ -84,7 +84,7 @@ export function TeamBalanceDialog({ leagueId, team, onClose }: { leagueId: strin
           <Button variant="outline" onClick={onClose} className="bg-transparent border-white/20 text-white hover:bg-white/10">
             Cerrar
           </Button>
-          <Button onClick={() => downloadStatement(team.team_name, history)} disabled={history.length === 0} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+          <Button onClick={() => downloadStatement(team.team_name, history)} disabled={history.length === 0} className="bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300">
             <Receipt className="w-4 h-4 mr-2" aria-hidden="true" />
             Generar Estado de Cuenta
           </Button>

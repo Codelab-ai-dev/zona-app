@@ -14,8 +14,8 @@ import { useCreateTransaction, useFinanceConfig } from '../api'
 import { validateAmount } from '../money'
 import { transactionTypes, typeSections } from './transaction-types'
 
-const field = 'bg-white/10 border-white/20 text-white placeholder:text-white/40'
-const trigger = 'bg-white/10 border-white/20 text-white'
+const field = 'bg-white/[0.04] border-white/15 text-white placeholder:text-white/40'
+const trigger = 'bg-white/[0.04] border-white/15 text-white'
 
 /** Local YYYY-MM-DD, `days` from today. */
 function dateIn(days: number) {
@@ -91,10 +91,10 @@ export function NewTransactionDialog({ leagueId, onClose }: { leagueId: string; 
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-gray-900 border-white/20 text-white">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-slate-900 border-white/10 text-white">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Plus className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+            <Plus className="w-5 h-5 text-gol-300" aria-hidden="true" />
             Nueva Transacción
           </DialogTitle>
           <DialogDescription className="text-white/60">Registra un cargo, multa o pago</DialogDescription>
@@ -107,7 +107,7 @@ export function NewTransactionDialog({ leagueId, onClose }: { leagueId: string; 
               <SelectTrigger id="tx-team" className={trigger} aria-invalid={!!errors.team_id} aria-describedby={errors.team_id ? 'tx-team-error' : undefined}>
                 <SelectValue placeholder="Seleccionar equipo" />
               </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20 text-white max-h-60">
+              <SelectContent className="bg-slate-900 border-white/10 text-white max-h-60">
                 {(teams.data?.data ?? []).map((team) => (
                   <SelectItem key={team.id} value={team.id}>
                     {team.name}
@@ -124,7 +124,7 @@ export function NewTransactionDialog({ leagueId, onClose }: { leagueId: string; 
               <SelectTrigger id="tx-type" className={trigger} aria-invalid={!!errors.transaction_type} aria-describedby={errors.transaction_type ? 'tx-type-error' : undefined}>
                 <SelectValue placeholder="Seleccionar tipo" />
               </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20 text-white max-h-72">
+              <SelectContent className="bg-slate-900 border-white/10 text-white max-h-72">
                 {typeSections.map((section) => (
                   <SelectGroup key={section}>
                     <SelectLabel className="text-xs font-semibold text-white/50">{section}</SelectLabel>
@@ -192,7 +192,7 @@ export function NewTransactionDialog({ leagueId, onClose }: { leagueId: string; 
             <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending} className="bg-transparent border-white/20 text-white hover:bg-white/10">
               Cancelar
             </Button>
-            <Button type="submit" disabled={create.isPending} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Button type="submit" disabled={create.isPending} className="bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300">
               {create.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />}
               {create.isPending ? 'Guardando…' : 'Crear Transacción'}
             </Button>

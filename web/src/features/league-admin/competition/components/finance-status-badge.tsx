@@ -1,23 +1,35 @@
 import { AlertCircle, AlertTriangle, CheckCircle } from 'lucide-react'
 
-import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 
 import { statusLabels } from './transaction-types'
 
 const statusClass: Record<string, string> = {
-  pending: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30',
-  paid: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
-  partial: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
-  overdue: 'bg-red-500/20 text-red-300 border-red-500/30',
-  cancelled: 'bg-gray-500/20 text-gray-300 border-gray-500/30',
-  waived: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
+  pending: 'border-amber-400/30 bg-amber-400/10 text-amber-200',
+  paid: 'border-gol-400/30 bg-gol-400/10 text-gol-200',
+  partial: 'border-sky-400/30 bg-sky-400/10 text-sky-200',
+  overdue: 'border-red-500/35 bg-red-500/10 text-red-200',
+  cancelled: 'border-white/15 bg-white/5 text-white/60',
+  waived: 'border-white/15 bg-white/5 text-white/60',
 }
+
+const dotClass: Record<string, string> = {
+  pending: 'bg-amber-300',
+  paid: 'bg-gol-400',
+  partial: 'bg-sky-300',
+  overdue: 'bg-red-400',
+  cancelled: 'bg-white/40',
+  waived: 'bg-white/40',
+}
+
+const pill = 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium'
 
 export function TransactionStatusBadge({ status }: { status: string }) {
   return (
-    <Badge variant="outline" className={`text-xs ${statusClass[status] ?? statusClass.pending}`}>
+    <span className={cn(pill, statusClass[status] ?? statusClass.pending)}>
+      <span className={cn('size-1.5 rounded-full', dotClass[status] ?? dotClass.pending)} aria-hidden="true" />
       {statusLabels[status] ?? status}
-    </Badge>
+    </span>
   )
 }
 
@@ -25,36 +37,48 @@ export function TransactionStatusBadge({ status }: { status: string }) {
 export function TeamStatusBadge({ pendingBalance, overdueCount }: { pendingBalance: string; overdueCount: number }) {
   if (overdueCount > 0) {
     return (
-      <Badge variant="outline" className="bg-red-500/20 text-red-300 border-red-500/30">
-        <AlertTriangle className="w-3 h-3 mr-1" aria-hidden="true" />
+      <span className={cn(pill, statusClass.overdue)}>
+        <AlertTriangle className="size-3" aria-hidden="true" />
         {overdueCount} vencido(s)
-      </Badge>
+      </span>
     )
   }
   if (Number(pendingBalance) > 0) {
     return (
-      <Badge variant="outline" className="bg-yellow-500/20 text-yellow-300 border-yellow-500/30">
-        <AlertCircle className="w-3 h-3 mr-1" aria-hidden="true" />
+      <span className={cn(pill, statusClass.pending)}>
+        <AlertCircle className="size-3" aria-hidden="true" />
         Con deuda
-      </Badge>
+      </span>
     )
   }
   return (
-    <Badge variant="outline" className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30">
-      <CheckCircle className="w-3 h-3 mr-1" aria-hidden="true" />
+    <span className={cn(pill, statusClass.paid)}>
+      <CheckCircle className="size-3" aria-hidden="true" />
       Al corriente
-    </Badge>
+    </span>
   )
 }
 
-/** Team logo, or its initial on a round chip. */
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join('')
+}
+
+/** Team logo, or its initials on a round chip. */
 export function TeamAvatar({ name, logo, size = 'sm' }: { name: string; logo?: string; size?: 'sm' | 'lg' }) {
-  const box = size === 'lg' ? 'w-10 h-10' : 'w-8 h-8'
+  const box = size === 'lg' ? 'size-10 text-xs' : 'size-8 text-[10px]'
   return logo ? (
-    <img src={logo} alt="" className={`${box} rounded-full object-cover shrink-0`} />
+    <img src={logo} alt="" className={cn(box, 'shrink-0 rounded-full border border-white/15 object-cover')} />
   ) : (
-    <div className={`${box} rounded-full bg-white/20 flex items-center justify-center shrink-0`} aria-hidden="true">
-      <span className={`${size === 'lg' ? 'text-lg' : 'text-xs'} text-white font-semibold`}>{name.charAt(0)}</span>
-    </div>
+    <span
+      className={cn(box, 'grid shrink-0 place-items-center rounded-full border border-white/15 bg-slate-800 font-semibold text-white/80')}
+      aria-hidden="true"
+    >
+      {initials(name)}
+    </span>
   )
 }

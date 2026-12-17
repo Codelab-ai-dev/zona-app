@@ -28,12 +28,15 @@ export function ResultEventsTabs({ form, setForm, teamNames, rosters, rostersLoa
   return (
     <>
       <TabsContent value="goals" className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
           {SIDES.map((side) => (
             <div key={side} className="space-y-2">
-              <h3 className="font-semibold text-sm">{teamNames[side]} ({form.goals.filter((g) => g.side === side).length})</h3>
+              <h3 className="flex items-center justify-between gap-2 border-b border-white/10 pb-2 text-sm font-semibold text-white">
+                <span className="truncate">{teamNames[side]} ({form.goals.filter((g) => g.side === side).length})</span>
+                <span className="shrink-0 text-[11px] font-normal uppercase tracking-wide text-white/40">{side === 'home' ? 'Local' : 'Visitante'}</span>
+              </h3>
               {!rostersLoading && rosters[side].length === 0 && (
-                <p role="status" className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-2 text-xs text-amber-600">No hay jugadores registrados</p>
+                <p role="status" className="rounded-lg border border-amber-400/30 bg-amber-400/10 p-2 text-xs text-amber-200">No hay jugadores registrados</p>
               )}
               {form.goals
                 .filter((g) => g.side === side)
@@ -55,8 +58,8 @@ export function ResultEventsTabs({ form, setForm, teamNames, rosters, rostersLoa
                 ))}
               <Button
                 size="sm"
-                variant="outline"
-                className="w-full"
+                variant="ghost"
+                className="h-9 w-full whitespace-normal border border-dashed border-white/20 text-white/80 hover:border-gol-400/50 hover:bg-gol-400/10 hover:text-white"
                 disabled={rosters[side].length === 0}
                 onClick={() =>
                   setForm((f) => ({
@@ -73,12 +76,15 @@ export function ResultEventsTabs({ form, setForm, teamNames, rosters, rostersLoa
       </TabsContent>
 
       <TabsContent value="cards" className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
           {SIDES.map((side) => (
             <div key={side} className="space-y-2">
-              <h3 className="font-semibold text-sm">{teamNames[side]}</h3>
+              <h3 className="flex items-center justify-between gap-2 border-b border-white/10 pb-2 text-sm font-semibold text-white">
+                <span className="truncate">{teamNames[side]}</span>
+                <span className="shrink-0 text-[11px] font-normal uppercase tracking-wide text-white/40">{side === 'home' ? 'Local' : 'Visitante'}</span>
+              </h3>
               {!rostersLoading && rosters[side].length === 0 && (
-                <p role="status" className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-2 text-xs text-amber-600">No hay jugadores registrados</p>
+                <p role="status" className="rounded-lg border border-amber-400/30 bg-amber-400/10 p-2 text-xs text-amber-200">No hay jugadores registrados</p>
               )}
               {form.cards
                 .filter((c) => c.side === side)
@@ -98,8 +104,8 @@ export function ResultEventsTabs({ form, setForm, teamNames, rosters, rostersLoa
                 ))}
               <Button
                 size="sm"
-                variant="outline"
-                className="w-full"
+                variant="ghost"
+                className="h-9 w-full whitespace-normal border border-dashed border-white/20 text-white/80 hover:border-gol-400/50 hover:bg-gol-400/10 hover:text-white"
                 disabled={rosters[side].length === 0}
                 onClick={() =>
                   setForm((f) => ({ ...f, cards: [...f.cards, { id: crypto.randomUUID(), side, player_id: '', minute: 1, card_type: 'yellow' }] }))

@@ -1,46 +1,51 @@
 import { CheckCircle, CreditCard, Users, XCircle } from 'lucide-react'
 
-import { Card, CardContent } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 
-import type { VerificationSummary as Summary } from '../types'
+import type { VerificationStatus, VerificationSummary as Summary } from '../types'
 
 interface Props {
   summary: Summary | undefined
+  /** Current status filter; '' is everyone. */
+  active?: VerificationStatus | ''
+  onPick?: (status: VerificationStatus | '') => void
 }
 
-/** Counter cards (Total, Pendientes, Verificados, Sin INE) like the original. */
-export function VerificationSummary({ summary }: Props) {
+const TILES = [
+  { status: '' as const, key: 'total' as const, label: 'Total', Icon: Users, tone: 'text-white', ring: 'border-gol-400/50 bg-gol-400/10' },
+  { status: 'pending' as const, key: 'pending' as const, label: 'Pendientes', Icon: CreditCard, tone: 'text-amber-200', ring: 'border-amber-400/50 bg-amber-400/10' },
+  { status: 'verified' as const, key: 'verified' as const, label: 'Verificados', Icon: CheckCircle, tone: 'text-gol-300', ring: 'border-gol-400/50 bg-gol-400/10' },
+  { status: 'no_document' as const, key: 'no_document' as const, label: 'Sin INE', Icon: XCircle, tone: 'text-red-200', ring: 'border-red-400/50 bg-red-500/10' },
+]
+
+/** Counters (Total, Pendientes, Verificados, Sin INE); each one also filters the list. */
+export function VerificationSummary({ summary, active, onPick }: Props) {
   const value = (n: number | undefined) => (n === undefined ? '–' : n)
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-      <Card className="border-white/20 bg-white/10 shadow-xl backdrop-blur-xl">
-        <CardContent className="pt-4 text-center">
-          <Users className="mx-auto mb-2 h-6 w-6 text-white/70" aria-hidden="true" />
-          <p className="text-2xl font-bold text-white">{value(summary?.total)}</p>
-          <p className="text-xs text-white/70">Total</p>
-        </CardContent>
-      </Card>
-      <Card className="border-yellow-400/30 bg-yellow-500/20 shadow-xl backdrop-blur-xl">
-        <CardContent className="pt-4 text-center">
-          <CreditCard className="mx-auto mb-2 h-6 w-6 text-yellow-400" aria-hidden="true" />
-          <p className="text-2xl font-bold text-yellow-400">{value(summary?.pending)}</p>
-          <p className="text-xs text-yellow-300">Pendientes</p>
-        </CardContent>
-      </Card>
-      <Card className="border-emerald-400/30 bg-emerald-500/20 shadow-xl backdrop-blur-xl">
-        <CardContent className="pt-4 text-center">
-          <CheckCircle className="mx-auto mb-2 h-6 w-6 text-emerald-400" aria-hidden="true" />
-          <p className="text-2xl font-bold text-emerald-400">{value(summary?.verified)}</p>
-          <p className="text-xs text-emerald-300">Verificados</p>
-        </CardContent>
-      </Card>
-      <Card className="border-red-400/30 bg-red-500/20 shadow-xl backdrop-blur-xl">
-        <CardContent className="pt-4 text-center">
-          <XCircle className="mx-auto mb-2 h-6 w-6 text-red-400" aria-hidden="true" />
-          <p className="text-2xl font-bold text-red-400">{value(summary?.no_document)}</p>
-          <p className="text-xs text-red-300">Sin INE</p>
-        </CardContent>
-      </Card>
+    <div role="group" aria-label="Filtrar por estado" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {TILES.map(({ status, key, label, Icon, tone, ring }) => {
+        const pressed = active === status
+        return (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={pressed}
+            onClick={() => onPick?.(status)}
+            className={cn(
+              'flex items-center gap-3 rounded-2xl border p-4 text-left backdrop-blur-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gol-400',
+              pressed ? ring : 'border-white/10 bg-white/[0.04] hover:border-white/25',
+            )}
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5">
+              <Icon className={cn('size-5', tone)} aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className={cn('block font-display text-2xl font-bold leading-tight', tone)}>{value(summary?.[key])}</span>
+              <span className="block text-xs uppercase tracking-wide text-white/50">{label}</span>
+            </span>
+          </button>
+        )
+      })}
     </div>
   )
 }

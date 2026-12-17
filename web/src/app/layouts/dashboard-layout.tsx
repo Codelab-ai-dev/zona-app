@@ -2,7 +2,7 @@ import { KeyRound, LogOut, Menu, PlugZap, Smartphone, Sparkles, User } from 'luc
 import { useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 
-import { ZonaGolMark, ZonaOSLogo } from '@/components/brand/zona-logo'
+import { ZonaGolLogo } from '@/components/brand/zona-logo'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
@@ -43,7 +43,9 @@ const headerButton = 'h-10 min-w-10 bg-slate-900 border-slate-700 text-slate-300
 function TabStrip({ items }: { items: NavItem[] }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const active = items.find((i) => i.to === pathname)?.to ?? ''
+  // "/mi-equipo/" and "/mi-equipo" are the same section.
+  const path = pathname.replace(/(.)\/+$/, '$1')
+  const active = items.find((i) => i.to === path)?.to ?? ''
   if (items.length < 2) return null
   return (
     <>
@@ -73,7 +75,9 @@ export function DashboardLayout({ children, nav = [] }: { children: ReactNode; n
   const isLeagueAdmin = profile?.role === 'league_admin'
   const caps = useLeagueCapabilities(isLeagueAdmin)
   const allowed = profile ? orderTabs(nav.filter((item) => item.roles.includes(profile.role))) : []
-  const items = isLeagueAdmin ? gateTabs(allowed, caps) : allowed
+  const isSuperAdmin = profile?.role === 'super_admin'
+  // The super admin's strip lists only its own sections (Zona Play stays out of it).
+  const items = isLeagueAdmin ? gateTabs(allowed, caps) : isSuperAdmin ? allowed.filter((i) => i.to === '/admin' || i.to.startsWith('/admin/')) : allowed
   // With several leagues the badge shows the best plan among them.
   const mode = caps.leagues.some((l) => l.product_mode === 'full') ? 'full' : caps.leagues[0]?.product_mode
   const plan = mode ? productModes[mode] : undefined
@@ -95,17 +99,7 @@ export function DashboardLayout({ children, nav = [] }: { children: ReactNode; n
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center gap-4 h-16 md:h-20">
             <div className="flex min-w-0 items-center gap-3 md:gap-4">
-              <ZonaOSLogo size="sm" className="md:hidden" />
-              <ZonaOSLogo size="md" className="hidden md:inline-flex" />
-              {/* The sport module this panel operates, under the Zona OS core. */}
-              <span aria-hidden="true" className="hidden h-6 w-px rotate-[20deg] bg-slate-700 sm:block" />
-              <span className="hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-gol-400/25 bg-gol-400/[0.06] py-1 pl-2 pr-3 sm:inline-flex">
-                <ZonaGolMark className="h-5" />
-                <span className="text-xs font-semibold text-white">
-                  Zona <span className="text-gol-400">Gol</span>
-                </span>
-                <span className="sr-only">, módulo de fútbol</span>
-              </span>
+              <ZonaGolLogo className="h-8 w-auto md:h-10" />
               {profile && (
                 <div className="hidden min-w-0 xl:flex flex-col gap-1 border-l border-slate-800 pl-4">
                   <span className="truncate text-sm font-medium text-white">Hola, {profile.name}</span>
@@ -172,12 +166,8 @@ export function DashboardLayout({ children, nav = [] }: { children: ReactNode; n
                   </SheetTrigger>
                   <SheetContent side="right" className="w-[300px] p-0 bg-slate-950 border-slate-800 text-white">
                     <SheetHeader className="p-4 border-b border-slate-800">
-                      <ZonaOSLogo size="sm" />
-                      <SheetTitle className="mt-3 flex items-center gap-2 text-sm font-semibold text-white">
-                        <ZonaGolMark className="h-5" />
-                        Zona <span className="-ml-1 text-gol-400">Gol</span>
-                        <span className="font-normal text-slate-400">· Panel de control</span>
-                      </SheetTitle>
+                      <ZonaGolLogo className="h-8 w-auto" />
+                      <SheetTitle className="mt-3 text-sm font-normal text-slate-400"><span className="sr-only">Zona Gol · </span>Panel de control</SheetTitle>
                     </SheetHeader>
                     <div className="flex flex-col h-[calc(100%-80px)] justify-between p-4">
                       <div className="space-y-4">
@@ -246,7 +236,7 @@ export function DashboardLayout({ children, nav = [] }: { children: ReactNode; n
                           <LogOut className="w-4 h-4 mr-2" aria-hidden="true" />
                           Cerrar Sesión
                         </Button>
-                        <p className="text-xs text-center text-slate-500">Zona OS © {new Date().getFullYear()}</p>
+                        <p className="text-xs text-center text-slate-500">Zona Gol © {new Date().getFullYear()}</p>
                       </div>
                     </div>
                   </SheetContent>
@@ -258,9 +248,8 @@ export function DashboardLayout({ children, nav = [] }: { children: ReactNode; n
       </header>
 
       <main id="main" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 relative z-10 space-y-4 md:space-y-6">
-        {/* Only league admins navigate with this strip; the super admin and
-            team owner pages carry their own inner tabs, as in the original. */}
-        {isLeagueAdmin && <TabStrip items={items} />}
+        {/* Every role navigates its sections with this strip. */}
+        <TabStrip items={items} />
         {children}
       </main>
     </div>

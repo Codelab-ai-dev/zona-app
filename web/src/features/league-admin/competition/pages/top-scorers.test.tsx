@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { mockApi, renderWithProviders, requestsTo } from '@/test/render'
@@ -37,14 +37,31 @@ describe('Top scorers page', () => {
     expect(screen.getByRole('columnheader', { name: 'Goles' })).toBeInTheDocument()
   })
 
+  it('shows the top three on a podium, leader first, and marks the active view', async () => {
+    mockApi({
+      ...base,
+      [scorers]: list([
+        player(),
+        player({ player_id: 'p2', player_name: 'Luis Gómez', goals: 4 }),
+        player({ player_id: 'p3', player_name: 'Ana Ríos', goals: 2 }),
+      ]),
+    })
+    renderWithProviders(<TopScorersPageComponent />)
+
+    const podium = await screen.findByRole('region', { name: 'Podio' })
+    expect(within(podium).getByText('Carlos Ruiz')).toBeInTheDocument()
+    expect(within(podium).getByText('Ana Ríos')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Goleadores' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Disciplina' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('switches to discipline and only then requests it', async () => {
     const fetchMock = mockApi({ ...base, [scorers]: list([player()]), [discipline]: list([player({ player_name: 'Pedro Díaz' })]) })
     const { user } = renderWithProviders(<TopScorersPageComponent />)
 
     await screen.findByText('Carlos Ruiz')
     expect(requestsTo(fetchMock, discipline)).toEqual([])
-    await user.click(screen.getByLabelText('Vista'))
-    await user.click(await screen.findByRole('option', { name: 'Disciplina' }))
+    await user.click(screen.getByRole('button', { name: 'Disciplina' }))
 
     expect(await screen.findByText('Pedro Díaz')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: 'Amarillas' })).toBeInTheDocument()
@@ -118,8 +135,7 @@ describe('Top scorers page', () => {
     const { user } = renderWithProviders(<TopScorersPageComponent />)
 
     await screen.findByText('Carlos Ruiz')
-    await user.click(screen.getByLabelText('Vista'))
-    await user.click(await screen.findByRole('option', { name: 'Disciplina' }))
+    await user.click(screen.getByRole('button', { name: 'Disciplina' }))
 
     expect(await screen.findByText('SUSPENDIDO')).toBeInTheDocument()
     expect(screen.getByText('Roja directa')).toBeInTheDocument()

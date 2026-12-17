@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { AlertTriangle, Info, Loader2, QrCode, RefreshCw } from 'lucide-react'
+import { AlertTriangle, Check, Info, Loader2, QrCode, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { EmptyState, QueryState } from '@/components/states'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
+import { Crest } from '@/features/league-admin/matches/components/match-card'
+import { cn } from '@/lib/utils'
 
 import { useQRBatchUpdate, useTeamsByLeague, type QRProgress, type QRRunResult } from './api'
 import { LeaguePicker } from './components/league-picker'
@@ -14,7 +14,8 @@ import { QRInfo } from './components/qr-info'
 import { QRResults } from './components/qr-results'
 import { useSelectedLeague } from './use-selected-league'
 
-const ghost = 'border-white/30 bg-white/10 text-white hover:bg-white/20'
+const panel = 'rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl'
+const ghost = 'h-8 border border-white/15 bg-white/5 text-xs text-white hover:bg-white/10'
 
 export function QRBatchPage() {
   const { leaguesQuery, leagueId, setLeagueId } = useSelectedLeague()
@@ -57,30 +58,23 @@ export function QRBatchPage() {
   const done = Math.round((progress.percent / 100) * progress.total)
 
   return (
-    <div className="py-6">
-      <Card className="border-white/20 bg-white/10 backdrop-blur-xl">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-white drop-shadow-lg">
-            <QrCode className="h-5 w-5 text-blue-300" aria-hidden="true" />
-            <h1>Actualización Masiva de Códigos QR</h1>
-          </CardTitle>
-          <CardDescription className="text-white/80 drop-shadow">
-            Regenera los códigos QR de todos los jugadores activos para asegurar que funcionen correctamente con la app móvil
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="rounded-lg border border-yellow-500/20 bg-yellow-500/10 p-4">
-            <div className="flex gap-3">
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-yellow-400" aria-hidden="true" />
-              <div>
-                <h4 className="text-sm font-medium text-yellow-300">Importante</h4>
-                <p className="mt-1 text-xs text-yellow-300/80">
-                  Esta función regenerará los códigos QR de todos los jugadores activos de los equipos seleccionados. Los nuevos QR incluirán toda la información necesaria: ID del jugador, nombre, equipo, número de camiseta y liga. Esto corrige el problema de QR codes que no escaneaban correctamente en la app móvil.
-                </p>
-              </div>
-            </div>
-          </div>
+    <section aria-labelledby="qr-title" className="space-y-6 pb-8">
+      <header className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-gol-400/30 bg-gol-400/10" aria-hidden="true">
+          <QrCode className="size-5 text-gol-300" />
+        </span>
+        <div className="min-w-0">
+          <h1 id="qr-title" className="text-xl font-bold text-white sm:text-2xl">
+            Actualización Masiva de Códigos QR
+          </h1>
+          <p className="mt-0.5 text-sm text-white/60">
+            Regenera los códigos QR de los jugadores activos para que la app móvil los escanee sin problemas.
+          </p>
+        </div>
+      </header>
 
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-6">
           <QueryState
             query={leaguesQuery}
             isEmpty={(data) => data.data.length === 0}
@@ -95,12 +89,10 @@ export function QRBatchPage() {
                   <LeaguePicker leagues={leaguesRes.data} value={leagueId} onChange={setLeagueId} />
 
                   {!supportsQR && (
-                    <Alert className="border-blue-500/20 bg-blue-500/10 text-blue-300">
-                      <Info className="h-4 w-4 text-blue-400" aria-hidden="true" />
-                      <AlertDescription className="text-blue-300/90">
-                        No hay ligas con modo Completo que soporten códigos QR
-                      </AlertDescription>
-                    </Alert>
+                    <div className="flex gap-3 rounded-xl border border-sky-400/25 bg-sky-400/10 p-4 text-sm text-sky-200">
+                      <Info className="mt-0.5 size-4 shrink-0 text-sky-300" aria-hidden="true" />
+                      <p>No hay ligas con modo Completo que soporten códigos QR</p>
+                    </div>
                   )}
 
                   <QueryState
@@ -111,72 +103,111 @@ export function QRBatchPage() {
                   >
                     {(teamsRes) => (
                       <div className="space-y-6">
-                        <div className="space-y-3">
-                          <div className="flex gap-2">
-                            <Button size="sm" className={ghost} onClick={() => setIds(teamsRes.data.map((t) => t.id))}>
-                              Seleccionar todos
-                            </Button>
-                            <Button size="sm" className={ghost} onClick={() => setIds([])}>
-                              Deseleccionar todos
+                        <section aria-labelledby="qr-teams" className={cn(panel, 'p-4 sm:p-5')}>
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                              <h2 id="qr-teams" className="font-semibold text-white">Equipos</h2>
+                              <p className="text-xs text-white/50">
+                                {selectedIds.length} de {teamsRes.data.length} seleccionados
+                              </p>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button size="sm" className={ghost} onClick={() => setIds(teamsRes.data.map((t) => t.id))}>
+                                Seleccionar todos
+                              </Button>
+                              <Button size="sm" className={ghost} onClick={() => setIds([])}>
+                                Deseleccionar todos
+                              </Button>
+                            </div>
+                          </div>
+                          <ul className="mt-4 grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
+                            {teamsRes.data.map((team) => {
+                              const checked = selectedIds.includes(team.id)
+                              return (
+                                <li key={team.id}>
+                                  <label
+                                    className={cn(
+                                      'flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors focus-within:ring-2 focus-within:ring-gol-400/60',
+                                      checked
+                                        ? 'border-gol-400/40 bg-gol-400/[0.07]'
+                                        : 'border-white/10 bg-white/[0.02] hover:bg-white/[0.06]',
+                                    )}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      className="peer sr-only"
+                                      checked={checked}
+                                      onChange={() => toggle(team.id)}
+                                      aria-label={`Seleccionar ${team.name}`}
+                                    />
+                                    <span
+                                      className={cn(
+                                        'grid size-5 shrink-0 place-items-center rounded-md border',
+                                        checked ? 'border-gol-400 bg-gol-400 text-slate-950' : 'border-white/30',
+                                      )}
+                                      aria-hidden="true"
+                                    >
+                                      {checked && <Check className="size-3.5" strokeWidth={3} />}
+                                    </span>
+                                    <Crest name={team.name} logo={team.logo} />
+                                    <span className="min-w-0 flex-1">
+                                      <span className="block truncate text-sm font-medium text-white">{team.name}</span>
+                                      <span className="block truncate text-xs text-white/45">{team.slug}</span>
+                                    </span>
+                                  </label>
+                                </li>
+                              )
+                            })}
+                          </ul>
+                        </section>
+
+                        <div className={cn(panel, 'space-y-4 p-4 sm:p-5')}>
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-sm text-white/60">
+                              {selectedIds.length === 0
+                                ? 'Selecciona al menos un equipo.'
+                                : `Se regenerarán los QR de los jugadores activos de ${selectedIds.length} ${selectedIds.length === 1 ? 'equipo' : 'equipos'}.`}
+                            </p>
+                            <Button
+                              onClick={run}
+                              disabled={processing || selectedIds.length === 0 || !supportsQR}
+                              className="h-10 bg-gol-400 px-5 font-semibold text-slate-950 hover:bg-gol-300 sm:shrink-0"
+                            >
+                              {processing ? (
+                                <>
+                                  <Loader2 className="mr-2 size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                                  Actualizando QR Codes...
+                                </>
+                              ) : (
+                                <>
+                                  <RefreshCw className="mr-2 size-4" aria-hidden="true" />
+                                  {allSelected ? 'Actualizar Todos los QR Codes' : `Actualizar QR (${selectedIds.length} equipos)`}
+                                </>
+                              )}
                             </Button>
                           </div>
-                          <ul className="space-y-2">
-                            {teamsRes.data.map((team) => (
-                              <li key={team.id}>
-                                <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-white/10 bg-slate-800/50 p-3 hover:bg-white/10">
-                                  <input
-                                    type="checkbox"
-                                    className="rounded"
-                                    checked={selectedIds.includes(team.id)}
-                                    onChange={() => toggle(team.id)}
-                                    aria-label={`Seleccionar ${team.name}`}
-                                  />
-                                  <span className="flex-1">
-                                    <span className="block font-medium text-white">{team.name}</span>
-                                    <span className="block text-sm text-gray-400">{team.slug}</span>
-                                  </span>
-                                </label>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        <div className="flex flex-col items-center gap-4">
-                          <Button
-                            onClick={run}
-                            disabled={processing || selectedIds.length === 0 || !supportsQR}
-                            size="lg"
-                            className="w-full max-w-md border-0 bg-blue-500/80 text-white shadow-lg backdrop-blur-md hover:bg-blue-500/90"
-                          >
-                            {processing ? (
-                              <>
-                                <Loader2 className="mr-2 h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                                Actualizando QR Codes...
-                              </>
-                            ) : (
-                              <>
-                                <RefreshCw className="mr-2 h-5 w-5" aria-hidden="true" />
-                                {allSelected ? 'Actualizar Todos los QR Codes' : `Actualizar QR (${selectedIds.length} equipos)`}
-                              </>
-                            )}
-                          </Button>
                           {processing && (
-                            <div className="w-full max-w-md space-y-2">
-                              <Progress value={progress.percent} className="h-2 w-full bg-white/10" aria-label="Progreso" />
-                              <p className="text-center text-sm text-white/70 drop-shadow">
+                            <div className="space-y-2">
+                              <Progress
+                                value={progress.percent}
+                                className="h-2 w-full bg-white/10 [&>*]:bg-gol-400"
+                                aria-label="Progreso"
+                              />
+                              <p className="text-xs text-white/60" aria-live="polite">
                                 {progress.total > 0
                                   ? `Procesando ${Math.round(progress.percent)}% (${done}/${progress.total} jugadores)`
                                   : `Leyendo plantillas… ${Math.round(progress.percent)}%`}
                               </p>
                             </div>
                           )}
+                          {runError && (
+                            <p role="alert" className="flex items-center gap-2 text-sm text-red-300">
+                              <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+                              {runError}
+                            </p>
+                          )}
                         </div>
 
-                        {runError && (
-                          <p role="alert" className="text-sm text-red-400">
-                            {runError}
-                          </p>
-                        )}
                         {result && !processing && <QRResults result={result} />}
                       </div>
                     )}
@@ -185,10 +216,21 @@ export function QRBatchPage() {
               )
             }}
           </QueryState>
+        </div>
 
+        <aside className="space-y-4">
+          <div className="flex gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/10 p-4">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-300" aria-hidden="true" />
+            <div>
+              <h2 className="text-sm font-semibold text-amber-200">Importante</h2>
+              <p className="mt-1 text-xs leading-relaxed text-amber-100/80">
+                Esta función regenerará los códigos QR de todos los jugadores activos de los equipos seleccionados. Los nuevos QR incluirán toda la información necesaria: ID del jugador, nombre, equipo, número de camiseta y liga. Esto corrige el problema de QR codes que no escaneaban correctamente en la app móvil.
+              </p>
+            </div>
+          </div>
           <QRInfo />
-        </CardContent>
-      </Card>
-    </div>
+        </aside>
+      </div>
+    </section>
   )
 }

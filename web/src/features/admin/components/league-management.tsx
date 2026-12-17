@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Loader2, Plus, Power } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -20,6 +20,7 @@ import { LeagueCard } from './league-card'
 import { LeagueFeaturesEditor } from './league-features-editor'
 import { LeagueFormDialog, type CreatedLeagueInfo } from './league-form-dialog'
 import type { League } from '../types'
+import { FilterChips, NoMatches, PageHeader, SearchField, normalize } from './admin-ui'
 
 const DELETE_CONSEQUENCES = [
   'Se eliminan todos los torneos de la liga',
@@ -29,6 +30,8 @@ const DELETE_CONSEQUENCES = [
   'Se eliminan los vínculos de WhatsApp',
   'Los usuarios y los videos se conservan, pero quedan sin liga',
 ]
+
+type StatusFilter = 'all' | 'active' | 'inactive'
 
 export function LeagueManagement() {
   const leagues = useAdminLeagues()
@@ -95,34 +98,44 @@ export function LeagueManagement() {
     }
   }
 
-  const inactive = (leagues.data?.data ?? []).filter((l) => !l.is_active)
+  const all = useMemo(() => leagues.data?.data ?? [], [leagues.data])
+  const inactive = all.filter((l) => !l.is_active)
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState<StatusFilter>('all')
+  const visible = all
+    .filter((l) => status === 'all' || (status === 'active') === l.is_active)
+    .filter((l) => {
+      const q = normalize(query.trim())
+      return !q || normalize(l.name).includes(q) || normalize(l.slug).includes(q)
+    })
+    .sort((a, b) => Number(b.is_active) - Number(a.is_active) || a.name.localeCompare(b.name, 'es'))
 
   return (
-    <div className="space-y-4 md:space-y-6">
-      <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-3">
-        <div>
-          <h2 className="text-lg md:text-xl font-bold text-white">Gestión de Ligas</h2>
-          <p className="text-gray-500 text-sm">Administra todas las ligas del sistema</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {inactive.length > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void handleActivateAll(inactive)}
-              disabled={activateAll.isPending}
-              className="bg-slate-700/50 border-white/10 text-gray-300 hover:text-white hover:bg-slate-700"
-            >
-              {activateAll.isPending ? <Loader2 className="w-3 h-3 mr-1 animate-spin" aria-hidden="true" /> : <Power className="w-3 h-3 mr-1" aria-hidden="true" />}
-              {activateAll.isPending ? 'Activando…' : `Activar todas (${inactive.length})`}
+    <div className="space-y-6">
+      <PageHeader
+        title="Gestión de Ligas"
+        subtitle={leagues.data ? `${all.length} ${all.length === 1 ? 'liga' : 'ligas'} · ${all.length - inactive.length} ${all.length - inactive.length === 1 ? 'activa' : 'activas'}` : 'Administra todas las ligas del sistema'}
+        actions={
+          <>
+            {inactive.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleActivateAll(inactive)}
+                disabled={activateAll.isPending}
+                className="h-9 border-white/15 bg-white/5 text-white/80 hover:bg-white/10 hover:text-white"
+              >
+                {activateAll.isPending ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Power className="size-4" aria-hidden="true" />}
+                {activateAll.isPending ? 'Activando…' : `Activar todas (${inactive.length})`}
+              </Button>
+            )}
+            <Button onClick={() => setFormOpen(true)} size="sm" className="h-9 border-0 bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300">
+              <Plus className="size-4" aria-hidden="true" />
+              Nueva Liga
             </Button>
-          )}
-          <Button onClick={() => setFormOpen(true)} className="bg-gol-400 hover:bg-gol-300 text-slate-950 border-0" size="sm">
-            <Plus className="w-3 h-3 mr-1" aria-hidden="true" />
-            Nueva Liga
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <LeagueFormDialog
         key={`${editingLeague?.id ?? 'new'}-${formSeq}`}
@@ -135,20 +148,39 @@ export function LeagueManagement() {
       <CredentialsDialog credentials={credentials} onClose={() => setCredentials(null)} />
 
       <QueryState query={leagues} loadingLabel="Cargando ligas…" isEmpty={(res) => res.data.length === 0}>
-        {(res) => (
-          <div className="grid gap-3 md:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            {res.data.map((league) => (
-              <LeagueCard
-                key={league.id}
-                league={league}
-                busy={toggleStatus.isPending}
-                onEdit={() => handleEditClick(league)}
-                onFeatures={() => setEditingFeatures(league)}
-                onDeactivate={() => setDeactivating(league)}
-                onActivate={() => void handleToggleStatus(league)}
-                onDelete={() => setDeleting(league)}
+        {() => (
+          <div className="space-y-5">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <SearchField value={query} onChange={setQuery} placeholder="Buscar por nombre o slug" label="Buscar liga" />
+              <FilterChips
+                label="Filtrar por estado"
+                value={status}
+                onChange={setStatus}
+                chips={[
+                  { id: 'all', label: 'Todas', count: all.length },
+                  { id: 'active', label: 'Activas', count: all.length - inactive.length },
+                  { id: 'inactive', label: 'Inactivas', count: inactive.length },
+                ]}
               />
-            ))}
+            </div>
+            {visible.length === 0 ? (
+              <NoMatches>Ninguna liga coincide con la búsqueda</NoMatches>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {visible.map((league) => (
+                  <LeagueCard
+                    key={league.id}
+                    league={league}
+                    busy={toggleStatus.isPending}
+                    onEdit={() => handleEditClick(league)}
+                    onFeatures={() => setEditingFeatures(league)}
+                    onDeactivate={() => setDeactivating(league)}
+                    onActivate={() => void handleToggleStatus(league)}
+                    onDelete={() => setDeleting(league)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </QueryState>

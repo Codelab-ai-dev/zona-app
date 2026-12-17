@@ -19,6 +19,40 @@ describe('Tournaments page', () => {
     expect(screen.getByText('Inactivo')).toBeInTheDocument()
   })
 
+  it('shows each tournament with its progress and rules', async () => {
+    const matches = [
+      { id: 'm1', status: 'finished' },
+      { id: 'm2', status: 'finished' },
+      { id: 'm3', status: 'scheduled' },
+      { id: 'm4', status: 'cancelled' },
+    ]
+    mockApi({
+      ...mineOne,
+      [listRoute]: list([tournament({ max_players: 20, id_document_required: true, age_validation_enabled: true, min_age: 18, rounds_per_season: 2 })]),
+      'GET /tournaments/tour-1/matches': list(matches),
+    })
+    renderWithProviders(<TournamentsPage />)
+
+    const card = await screen.findByRole('article', { name: 'Apertura 2026' })
+    expect(await within(card).findByText('de 3')).toBeInTheDocument()
+    expect(within(card).getByText('2')).toBeInTheDocument()
+    const rules = within(card).getByRole('list', { name: 'Reglas del torneo' })
+    for (const rule of ['Registros Abiertos', 'Ida y vuelta', 'Límite: 20 jugadores por equipo', 'Edad desde 18', 'INE requerida']) {
+      expect(within(rules).getByText(rule)).toBeInTheDocument()
+    }
+  })
+
+  it('filters tournaments by status, active ones first', async () => {
+    mockApi({ ...mineOne, [listRoute]: list([tournament({ id: 'tour-2', name: 'Clausura', is_active: false }), tournament()]) })
+    const { user } = renderWithProviders(<TournamentsPage />)
+
+    expect(await screen.findByText('2 torneos · 1 activo')).toBeInTheDocument()
+    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Apertura 2026', 'Clausura'])
+
+    await user.click(screen.getByRole('button', { name: 'Inactivos (1)' }))
+    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Clausura'])
+  })
+
   it('shows the empty state', async () => {
     mockApi({ ...mineOne, [listRoute]: list([]) })
     renderWithProviders(<TournamentsPage />)

@@ -1,157 +1,77 @@
-import { AlertTriangle, Calendar, Target, Trophy, Users } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router'
 
 import { QueryState } from '@/components/states'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 
-import { useTeam, useTeamPlayers, useTeamMatches, useTeamPlayerStats, useTeamStats, useTeamSuspensions, useTopScorers } from '../api'
-import { DisciplineTiles, GoalsPerPlayerTile, ParticipationSection } from '../components/player-derived-stats'
-import { PositionsCard, ResultsCard, StatTile, SuspensionsCard } from '../components/overview-panels'
+import {
+  useTeam,
+  useTeamPlayers,
+  useTeamMatches,
+  useTeamPlayerStats,
+  useTeamStats,
+  useTeamSuspensions,
+  useTopScorers,
+  useTournamentStandings,
+} from '../api'
+import { DisciplineCard, FormStrip, NextMatchCard, ResultsCard, ScorersCard, SquadCard, fromTeam } from '../components/overview-panels'
 import { RefereeReportModal } from '../components/referee-report-modal'
-import { glassCard, pageSubtitle, pageTitle } from '../glass'
+import { StatTile } from '../components/stat-tile'
+import { glassCard } from '../glass'
 import { useTeamNames } from '../team-names'
+import type { Match, Player, Suspension, Team, TeamStats } from '../types'
 import { initials } from '../utils'
-import type { TeamStats } from '../types'
 
-const rankStyle = [
-  'bg-yellow-500/30 text-yellow-300 border-yellow-300/50',
-  'bg-gray-500/30 text-gray-300 border-gray-300/50',
-  'bg-orange-500/30 text-orange-300 border-orange-300/50',
-]
+const byDate = (a: Match, b: Match) => a.match_date.localeCompare(b.match_date) || (a.match_time ?? '').localeCompare(b.match_time ?? '')
 
-function HeadlineCards({ teamStat, active, total, upcoming }: { teamStat: TeamStats; active: number; total: number; upcoming: number }) {
-  const cards = [
-    { title: 'Jugadores Activos', value: active, total, icon: Users, note: 'Total registrados' },
-    { title: 'Partidos Jugados', value: teamStat.matches_played, icon: Calendar, note: 'Total registrados' },
-    {
-      title: 'Victorias',
-      value: teamStat.matches_won,
-      total: teamStat.matches_played,
-      icon: Trophy,
-      note: teamStat.matches_played > 0 ? `${teamStat.matches_drawn} empates, ${teamStat.matches_lost} derrotas` : 'Total registrados',
-    },
-    { title: 'Próximos Partidos', value: upcoming, icon: Target, note: 'Partidos programados' },
-  ]
+/** Team header: crest, name, table position, points and the latest form. */
+function TeamHero({ team, stat, matches, teamId, nameOf }: { team: Team; stat: TeamStats; matches: Match[]; teamId: string; nameOf: (id: string) => string | undefined }) {
+  const standings = useTournamentStandings(team.tournament_id)
+  const table = standings.data?.data ?? []
+  const position = table.find((s) => s.team_id === teamId)?.position
+  const form = matches.slice(0, 5).reverse().map((m) => fromTeam(m, teamId, nameOf).outcome)
+
   return (
-    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-      {cards.map((stat) => {
-        const Icon = stat.icon
-        return (
-          <Card key={stat.title} className={`${glassCard} hover:bg-white/15 transition-all`} data-slot="card">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-white/90 drop-shadow">{stat.title}</CardTitle>
-              <div className="p-2 rounded-full backdrop-blur-md bg-white/20 border border-white/30">
-                <Icon className="w-4 h-4 text-white" aria-hidden="true" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-xl sm:text-2xl font-bold text-white drop-shadow-lg">
-                {stat.value}
-                {stat.total !== undefined && stat.total > 0 && <span className="text-sm font-normal text-white/60">/{stat.total}</span>}
-              </div>
-              <CardDescription className="text-xs text-white/70 drop-shadow">{stat.note}</CardDescription>
-            </CardContent>
-          </Card>
-        )
-      })}
-    </div>
-  )
-}
-
-function DetailedStats({ teamStat, teamId }: { teamStat: TeamStats; teamId: string }) {
-  const scorers = useTopScorers(teamStat.tournament_id)
-  const top = (scorers.data?.data ?? []).filter((p) => p.team_id === teamId).slice(0, 3)
-  // Player-derived tiles need the per-player totals; without them the team-level tiles stay.
-  const playerStats = useTeamPlayerStats(teamId, teamStat.tournament_id).data?.data
-  return (
-    <Card className={glassCard}>
-      <CardHeader>
-        <CardTitle className="flex items-center text-white drop-shadow-lg">
-          <Trophy className="w-5 h-5 mr-2" aria-hidden="true" />
-          Estadísticas Detalladas del Equipo
-        </CardTitle>
-        <CardDescription className="text-white/70 drop-shadow">Análisis completo del rendimiento colectivo</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <div>
-          <h3 className="text-base sm:text-lg font-semibold mb-4 flex items-center text-white drop-shadow-lg">
-            <Target className="w-5 h-5 mr-2 text-gol-400" aria-hidden="true" />
-            Rendimiento Ofensivo
-          </h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            <StatTile label="Goles a Favor" value={teamStat.goals_for} valueClass="text-gol-400" tint="p-4 backdrop-blur-md bg-gol-500/20 rounded-xl border border-gol-300/30 shadow-lg" />
-            <StatTile label="Goles en Contra" value={teamStat.goals_against} valueClass="text-red-400" />
-            <StatTile label="Diferencia de Goles" value={teamStat.goal_difference} valueClass="text-purple-400" tint="p-4 backdrop-blur-md bg-purple-500/20 rounded-xl border border-purple-300/30 shadow-lg" />
-            <StatTile label="Vallas Invictas" value={teamStat.clean_sheets} />
-            {playerStats && <GoalsPerPlayerTile players={playerStats} />}
+    <Card className={cn(glassCard, 'relative overflow-hidden')}>
+      <div aria-hidden="true" className="gol-stripes pointer-events-none absolute inset-0 opacity-40 [mask-image:linear-gradient(110deg,black,transparent_60%)]" />
+      <CardContent className="relative flex flex-col gap-5 px-4 sm:px-6 md:flex-row md:items-center md:justify-between">
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar className="size-16 shrink-0 border-2 border-white/15 sm:size-20">
+            {team.logo && <AvatarImage src={team.logo} alt={`Escudo de ${team.name}`} className="object-cover" />}
+            <AvatarFallback className="bg-slate-800 text-lg font-bold text-gol-300 sm:text-xl">{initials(team.name)}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <h2 className="truncate font-display text-2xl font-extrabold tracking-[-0.02em] text-white sm:text-3xl">{team.name}</h2>
+            <p className="mt-0.5 text-sm text-white/70">Resumen de rendimiento</p>
+            <div className="mt-2 flex items-center gap-2">
+              <span className="text-xs text-white/60">Racha</span>
+              <FormStrip outcomes={form} />
+            </div>
           </div>
         </div>
 
-        {top.length > 0 && (
+        <dl className="grid grid-cols-2 gap-3 md:flex md:gap-8">
           <div>
-            <h3 className="text-base sm:text-lg font-semibold mb-4 flex items-center text-white drop-shadow-lg">
-              <Trophy className="w-5 h-5 mr-2 text-yellow-400" aria-hidden="true" />
-              Máximos Goleadores
-            </h3>
-            <div className="grid gap-3 md:grid-cols-3">
-              {top.map((player, index) => (
-                <div key={player.player_id} className="p-4 backdrop-blur-md bg-white/10 rounded-xl border border-white/20 hover:bg-white/15 hover:shadow-xl transition-all">
-                  <div className="flex items-center space-x-3">
-                    <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center font-bold text-base sm:text-lg backdrop-blur-md border ${rankStyle[index]}`}>
-                      {index + 1}
-                    </div>
-                    <Avatar className="w-10 h-10">
-                      {player.photo ? <AvatarImage src={player.photo} alt={player.player_name} /> : null}
-                      <AvatarFallback className="backdrop-blur-md bg-gol-500/30 text-white border border-gol-300/50">{initials(player.player_name)}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-sm truncate text-white drop-shadow">{player.player_name}</p>
-                      <p className="text-xs text-white/70 drop-shadow">#{player.jersey_number}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-2xl font-bold text-gol-400 drop-shadow-lg">{player.goals}</p>
-                      <p className="text-xs text-white/70 drop-shadow">goles</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <dt className="text-xs text-white/60">Posición</dt>
+            <dd className="text-3xl font-bold tabular-nums text-white">
+              {position ? `${position}º` : '—'}
+              {position && table.length > 0 && <span className="ml-1 text-sm font-normal text-white/50">de {table.length}</span>}
+            </dd>
           </div>
-        )}
-
-        <div>
-          <h3 className="text-base sm:text-lg font-semibold mb-4 flex items-center text-white drop-shadow-lg">
-            <AlertTriangle className="w-5 h-5 mr-2 text-yellow-400" aria-hidden="true" />
-            Disciplina
-          </h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            <div className="p-4 backdrop-blur-md bg-yellow-500/20 rounded-xl border border-yellow-300/30 shadow-lg">
-              <div className="flex items-center space-x-2 mb-2">
-                <div className="w-4 h-6 bg-yellow-400 rounded" />
-                <p className="text-sm text-white/80 drop-shadow">Tarjetas Amarillas</p>
-              </div>
-              <p className="text-2xl sm:text-3xl font-bold text-yellow-400 drop-shadow-lg">{teamStat.yellow_cards}</p>
-            </div>
-            <div className="p-4 backdrop-blur-md bg-red-500/20 rounded-xl border border-red-300/30 shadow-lg">
-              <div className="flex items-center space-x-2 mb-2">
-                <div className="w-4 h-6 bg-red-600 rounded" />
-                <p className="text-sm text-white/80 drop-shadow">Tarjetas Rojas</p>
-              </div>
-              <p className="text-2xl sm:text-3xl font-bold text-red-400 drop-shadow-lg">{teamStat.red_cards}</p>
-            </div>
-            <StatTile label="Puntos" value={teamStat.points} valueClass="text-gol-400" />
-            {playerStats && <DisciplineTiles players={playerStats} />}
+          <div>
+            <dt className="text-xs text-white/60">Puntos</dt>
+            <dd className="text-3xl font-bold tabular-nums text-gol-300">{stat.points}</dd>
           </div>
-        </div>
-
-        {playerStats && <ParticipationSection players={playerStats} />}
+        </dl>
       </CardContent>
     </Card>
   )
 }
 
-/** Resumen tab: headline numbers, detailed stats, positions, latest results and suspensions. */
+/** Resumen section: the team at a glance, its next match and what needs attention. */
 export function TeamOverviewPage({ teamId }: { teamId: string }) {
   const team = useTeam(teamId)
   const stats = useTeamStats(teamId)
@@ -162,38 +82,84 @@ export function TeamOverviewPage({ teamId }: { teamId: string }) {
   const [reportMatchId, setReportMatchId] = useState<string | null>(null)
 
   const playerList = players.data?.data ?? []
-  const matchList = matches.data?.data ?? []
-  const upcoming = matchList.filter((m) => m.status === 'scheduled' && m.is_published).length
+  const published = (matches.data?.data ?? []).filter((m) => m.is_published)
+  const finished = published.filter((m) => m.status === 'finished').sort((a, b) => byDate(b, a))
+  const next = published.filter((m) => m.status === 'scheduled').sort(byDate)[0]
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className={pageTitle}>Estadísticas del Equipo</h2>
-        <QueryState query={team} loadingLabel="Cargando información del equipo…">
-          {(data) => <p className={pageSubtitle}>{data.name} - Resumen de rendimiento</p>}
-        </QueryState>
-      </div>
-
+    <div className="space-y-4 md:space-y-6">
+      <h1 className="sr-only">Resumen</h1>
       <QueryState query={stats} isEmpty={(res) => res.data.length === 0} loadingLabel="Cargando estadísticas…">
         {(res) => {
-          const teamStat = res.data[0]
-          if (!teamStat) return null
+          const stat = res.data[0]
+          if (!stat) return null
           return (
             <>
-              <HeadlineCards teamStat={teamStat} active={playerList.filter((p) => p.is_active).length} total={playerList.length} upcoming={upcoming} />
-              <DetailedStats teamStat={teamStat} teamId={teamId} />
+              <QueryState query={team} loadingLabel="Cargando información del equipo…">
+                {(data) => <TeamHero team={data} stat={stat} matches={finished} teamId={teamId} nameOf={teamName} />}
+              </QueryState>
+
+              <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
+                <NextMatchCard match={next} teamId={teamId} nameOf={teamName} />
+                <ResultsCard teamId={teamId} matches={finished} teamName={teamName} onViewReport={setReportMatchId} />
+              </div>
+
+              <KeyNumbers stat={stat} active={playerList.filter((p) => p.is_active).length} total={playerList.length} />
+
+              <Details stat={stat} teamId={teamId} players={playerList} suspensions={suspensions.data?.data ?? []} />
             </>
           )
         }}
       </QueryState>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <PositionsCard players={playerList} />
-        <ResultsCard teamId={teamId} matches={matchList} teamName={teamName} onViewReport={setReportMatchId} />
-        <SuspensionsCard suspensions={suspensions.data?.data ?? []} players={playerList} />
-      </div>
-
       {reportMatchId && <RefereeReportModal open onOpenChange={(open) => !open && setReportMatchId(null)} matchId={reportMatchId} />}
+    </div>
+  )
+}
+
+interface DetailsProps {
+  stat: TeamStats
+  teamId: string
+  players: Player[]
+  suspensions: Suspension[]
+}
+
+/** Scorers, squad and discipline: the cards that need the per-player totals. */
+function Details({ stat, teamId, players, suspensions }: DetailsProps) {
+  const scorers = useTopScorers(stat.tournament_id)
+  const top = (scorers.data?.data ?? []).filter((p) => p.team_id === teamId).slice(0, 3)
+  // Player-derived figures need the per-player totals; without them the cards keep the team figures only.
+  const playerStats = useTeamPlayerStats(teamId, stat.tournament_id).data?.data
+  const goalsPerPlayer =
+    playerStats && playerStats.length > 0 ? (playerStats.reduce((t, p) => t + p.goals, 0) / playerStats.length).toFixed(1) : undefined
+  return (
+    <>
+      <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
+        <ScorersCard scorers={top} goalsPerPlayer={goalsPerPlayer} />
+        <SquadCard players={players} stats={playerStats} />
+        <DisciplineCard yellow={stat.yellow_cards} red={stat.red_cards} suspensions={suspensions} players={players} stats={playerStats} />
+      </div>
+      <div className="flex justify-end">
+        <Link
+          to="/mi-equipo/estadisticas"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-gol-300 hover:text-gol-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gol-400"
+        >
+          Ver estadísticas completas
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+    </>
+  )
+}
+
+function KeyNumbers({ stat, active, total }: { stat: TeamStats; active: number; total: number }) {
+  const diff = stat.goal_difference
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatTile label="Partidos Jugados" value={stat.matches_played} hint={`${stat.matches_won} G · ${stat.matches_drawn} E · ${stat.matches_lost} P`} />
+      <StatTile label="Diferencia de Goles" value={diff > 0 ? `+${diff}` : diff} hint={`${stat.goals_for} a favor · ${stat.goals_against} en contra`} />
+      <StatTile label="Vallas Invictas" value={stat.clean_sheets} hint="Partidos sin recibir gol" />
+      <StatTile label="Jugadores Activos" value={active} hint={`de ${total} registrados`} />
     </div>
   )
 }

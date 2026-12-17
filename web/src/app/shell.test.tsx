@@ -22,4 +22,10 @@ describe('app shell', () => {
     render(<RouterProvider router={router} />)
     expect(document.title).toBe('Zona Play - Revive cada jugada · Zona OS')
   })
+
+  it('titles the login as Zona Gol', () => {
+    const router = createMemoryRouter([{ path: '*', element: <DocumentTitle /> }], { initialEntries: ['/login'] })
+    render(<RouterProvider router={router} />)
+    expect(document.title).toBe('Iniciar sesión · Zona Gol')
+  })
 })

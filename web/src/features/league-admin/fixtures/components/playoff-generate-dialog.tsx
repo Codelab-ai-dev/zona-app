@@ -1,4 +1,4 @@
-import { Clock, Trophy } from 'lucide-react'
+import { Clock, Eye, Loader2, Sparkles, Trophy } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -9,12 +9,18 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { Tournament } from '@/features/leagues/types'
 import { ApiError } from '@/lib/api/client'
+import { cn } from '@/lib/utils'
 
 import { useGeneratePlayoffs } from '../api'
 import { usePlayoffSeeds } from '../use-playoff-seeds'
 import type { GeneratePlayoffsRequest } from '../types'
 import { PlayoffPreview } from './playoff-preview'
 import { PlayoffSeeds } from './playoff-seeds'
+
+const field =
+  'h-10 rounded-lg border-white/15 bg-white/[0.04] text-white focus-visible:border-gol-400/60 focus-visible:ring-gol-400/25 md:h-10 md:text-sm data-[size=default]:h-10'
+const labelClass = 'text-xs font-medium text-white/70'
+const sectionTitle = 'text-[11px] font-semibold uppercase tracking-wide text-white/45'
 
 interface PlayoffGenerateDialogProps {
   leagueId: string
@@ -111,13 +117,15 @@ export function PlayoffGenerateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto border-white/20 bg-gradient-to-br from-slate-900/95 via-blue-900/95 to-indigo-900/95 shadow-2xl backdrop-blur-xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl text-white drop-shadow-lg">
-            <Trophy className="h-6 w-6 text-yellow-300" aria-hidden="true" />
+      <DialogContent className="max-h-[92vh] overflow-y-auto border-white/10 bg-slate-900 text-white sm:max-w-xl [&>*]:min-w-0">
+        <DialogHeader className="text-left">
+          <DialogTitle className="flex items-center gap-3 text-lg font-semibold text-white">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gol-400/10" aria-hidden="true">
+              <Trophy className="size-5 text-gol-300" />
+            </span>
             {title}
           </DialogTitle>
-          <DialogDescription className="text-white/80 drop-shadow">{description}</DialogDescription>
+          <DialogDescription className="text-sm text-white/60">{description}</DialogDescription>
         </DialogHeader>
 
         {previewing ? (
@@ -134,132 +142,126 @@ export function PlayoffGenerateDialog({
             onConfirm={() => void handleGenerate()}
           />
         ) : (
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="tournament-select" className="text-white/90 drop-shadow">
-              Torneo
-            </Label>
-            <Select value={tournamentId} onValueChange={(id) => { resetSeeds(); onTournamentChange(id) }}>
-              <SelectTrigger
-                id="tournament-select"
-                className="w-full border-white/30 bg-white/10 text-white backdrop-blur-md"
-                {...errorProps('tournament_id')}
-              >
-                <SelectValue placeholder="Elige un torneo" />
-              </SelectTrigger>
-              <SelectContent>
-                {tournaments.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errorText('tournament_id')}
-          </div>
+        <div className="space-y-5">
+          <section aria-labelledby="po-format" className="space-y-3">
+            <h3 id="po-format" className={sectionTitle}>Formato</h3>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
+              <div className="space-y-1.5">
+                <Label htmlFor="tournament-select" className={labelClass}>
+                  Torneo
+                </Label>
+                <Select value={tournamentId} onValueChange={(id) => { resetSeeds(); onTournamentChange(id) }}>
+                  <SelectTrigger id="tournament-select" className={cn(field, 'w-full')} {...errorProps('tournament_id')}>
+                    <SelectValue placeholder="Elige un torneo" />
+                  </SelectTrigger>
+                  <SelectContent className="border-white/10 bg-slate-900">
+                    {tournaments.map((t) => (
+                      <SelectItem key={t.id} value={t.id} className="text-white">
+                        {t.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errorText('tournament_id')}
+              </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="num-teams" className="text-white/90 drop-shadow">
-                Equipos
-              </Label>
-              <Select value={numTeams} onValueChange={(v) => { setNumTeams(v as '4' | '8'); resetSeeds() }}>
-                <SelectTrigger
-                  id="num-teams"
-                  className="w-full border-white/30 bg-white/10 text-white backdrop-blur-md"
-                  {...errorProps('num_teams')}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="4">4 equipos</SelectItem>
-                  <SelectItem value="8">8 equipos</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="space-y-1.5">
+                <Label htmlFor="num-teams" className={labelClass}>
+                  Equipos
+                </Label>
+                <Select value={numTeams} onValueChange={(v) => { setNumTeams(v as '4' | '8'); resetSeeds() }}>
+                  <SelectTrigger id="num-teams" className={cn(field, 'w-full')} {...errorProps('num_teams')}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="border-white/10 bg-slate-900">
+                    <SelectItem value="4" className="text-white">4 equipos</SelectItem>
+                    <SelectItem value="8" className="text-white">8 equipos</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="start_date" className="text-white/90 drop-shadow">
-                Inicio
-              </Label>
-              <Input
-                id="start_date"
-                type="date"
-                value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value)
-                  clearError('start_date')
-                }}
-                className="border-white/30 bg-white/10 text-white backdrop-blur-md"
-                {...errorProps('start_date')}
-              />
-              {errorText('start_date')}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="start_time" className="flex items-center gap-1 text-white/90 drop-shadow">
-                <Clock className="h-4 w-4" aria-hidden="true" />
-                Hora
-              </Label>
-              <Input
-                id="start_time"
-                type="time"
-                value={startTime}
-                onChange={(e) => {
-                  setStartTime(e.target.value)
-                  clearError('start_time')
-                }}
-                className="border-white/30 bg-white/10 text-white backdrop-blur-md"
-                {...errorProps('start_time')}
-              />
-              {errorText('start_time')}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="field_number" className="text-white/90 drop-shadow">
-                Cancha
-              </Label>
-              <Input
-                id="field_number"
-                type="number"
-                min="1"
-                value={fieldNumber}
-                onChange={(e) => {
-                  setFieldNumber(e.target.value)
-                  clearError('field_number')
-                }}
-                className="border-white/30 bg-white/10 text-white backdrop-blur-md"
-                {...errorProps('field_number')}
-              />
-              {errorText('field_number')}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <Checkbox
+            <div className="grid gap-2 sm:grid-cols-2">
+              <OptionCard
                 id="third-place"
+                label="Partido por tercer lugar"
+                hint="Los perdedores de semifinales juegan por el 3.º"
                 checked={thirdPlaceMatch}
-                onCheckedChange={(checked) => setThirdPlaceMatch(Boolean(checked))}
+                onChange={setThirdPlaceMatch}
               />
-              <Label htmlFor="third-place" className="cursor-pointer font-normal text-white/90">
-                Partido por tercer lugar
-              </Label>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Checkbox
+              <OptionCard
                 id="home-away"
+                label="Ida y vuelta"
+                hint="Cada eliminatoria se juega en dos partidos"
                 checked={homeAndAway}
-                onCheckedChange={(checked) => setHomeAndAway(Boolean(checked))}
+                onChange={setHomeAndAway}
               />
-              <Label htmlFor="home-away" className="cursor-pointer font-normal text-white/90">
-                Ida y vuelta
-              </Label>
             </div>
-          </div>
+          </section>
+
+          <section aria-labelledby="po-schedule" className="space-y-3">
+            <h3 id="po-schedule" className={sectionTitle}>Programación</h3>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.8fr)]">
+              <div className="col-span-2 space-y-1.5 sm:col-span-1">
+                <Label htmlFor="start_date" className={labelClass}>
+                  Inicio
+                </Label>
+                <Input
+                  id="start_date"
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => {
+                    setStartDate(e.target.value)
+                    clearError('start_date')
+                  }}
+                  className={cn(field, '[color-scheme:dark]')}
+                  {...errorProps('start_date')}
+                />
+                {errorText('start_date')}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="start_time" className={labelClass}>
+                  Hora
+                </Label>
+                <div className="relative">
+                  <Clock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/40" aria-hidden="true" />
+                  <Input
+                    id="start_time"
+                    type="time"
+                    value={startTime}
+                    onChange={(e) => {
+                      setStartTime(e.target.value)
+                      clearError('start_time')
+                    }}
+                    className={cn(field, 'pl-9 [color-scheme:dark]')}
+                    {...errorProps('start_time')}
+                  />
+                </div>
+                {errorText('start_time')}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="field_number" className={labelClass}>
+                  Cancha
+                </Label>
+                <Input
+                  id="field_number"
+                  type="number"
+                  min="1"
+                  value={fieldNumber}
+                  onChange={(e) => {
+                    setFieldNumber(e.target.value)
+                    clearError('field_number')
+                  }}
+                  className={field}
+                  {...errorProps('field_number')}
+                />
+                {errorText('field_number')}
+              </div>
+            </div>
+            <p className="text-xs text-white/45">Los partidos de la primera ronda se programan cada 90 minutos a partir de la hora de inicio.</p>
+          </section>
 
           {tournamentId && (
             <PlayoffSeeds
@@ -277,24 +279,56 @@ export function PlayoffGenerateDialog({
             />
           )}
 
-          <div className="flex gap-2 pt-4">
-            <Button
-              onClick={() => onOpenChange(false)}
-              className="border-white/30 bg-white/10 text-white hover:bg-white/20"
-            >
+          <div className="flex flex-col-reverse gap-2 border-t border-white/10 pt-4 sm:flex-row sm:justify-end">
+            <Button variant="ghost" onClick={() => onOpenChange(false)} className="text-white/70 hover:bg-white/10 hover:text-white">
               Cancelar
             </Button>
             <Button
               onClick={handleGenerate}
               disabled={generatePlayoffs.isPending || !tournamentId || !startDate}
-              className="flex-1 bg-gol-400 text-slate-950 hover:bg-gol-300"
+              className="bg-gol-400 px-5 font-semibold text-slate-950 hover:bg-gol-300"
             >
+              {generatePlayoffs.isPending ? (
+                <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : seeds.complete ? (
+                <Eye className="size-4" aria-hidden="true" />
+              ) : (
+                <Sparkles className="size-4" aria-hidden="true" />
+              )}
               {generatePlayoffs.isPending ? 'Generando…' : seeds.complete ? 'Vista previa' : 'Generar'}
             </Button>
           </div>
+          {!startDate && tournamentId && <p className="-mt-2 text-right text-xs text-white/45">Elige la fecha de inicio para generar.</p>}
         </div>
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function OptionCard({ id, label, hint, checked, onChange }: { id: string; label: string; hint: string; checked: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <div
+      className={cn(
+        'flex items-start gap-3 rounded-xl border p-3 transition-colors',
+        checked ? 'border-gol-400/40 bg-gol-400/[0.07]' : 'border-white/10 bg-white/[0.02]',
+      )}
+    >
+      <Checkbox
+        id={id}
+        checked={checked}
+        onCheckedChange={(value) => onChange(Boolean(value))}
+        aria-describedby={`${id}-hint`}
+        className="mt-0.5 border-white/30 data-[state=checked]:border-gol-400 data-[state=checked]:bg-gol-400 data-[state=checked]:text-slate-950"
+      />
+      <div className="min-w-0">
+        <Label htmlFor={id} className="cursor-pointer text-sm font-medium text-white">
+          {label}
+        </Label>
+        <p id={`${id}-hint`} className="mt-0.5 text-xs text-white/50">
+          {hint}
+        </p>
+      </div>
+    </div>
   )
 }

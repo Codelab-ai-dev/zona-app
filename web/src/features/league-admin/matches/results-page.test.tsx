@@ -37,6 +37,25 @@ describe('ResultsPage (Captura de Resultados)', () => {
     expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['Todas las jornadas', 'Jornada 1'])
   })
 
+  it('groups past-due matches apart from upcoming ones and counts them', async () => {
+    const future = new Date(Date.now() + 7 * 86_400_000).toISOString()
+    const upcoming = { ...match3, id: 'match-5', match_date: future }
+    mockApi(base([match1, match2, upcoming, finished]))
+    renderWithProviders(<ResultsPage leagueId="league-1" />)
+
+    const overdue = await screen.findByRole('region', { name: 'Atrasados' })
+    expect(within(overdue).getAllByRole('button', { name: /Registrar resultado/ })).toHaveLength(2)
+    expect(within(overdue).getAllByText('Falta resultado')).toHaveLength(2)
+
+    const next = screen.getByRole('region', { name: 'Próximos' })
+    expect(within(next).getByRole('button', { name: /Leones United vs Águilas SC/ })).toBeInTheDocument()
+    expect(within(next).getByText('Programado')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Hoy' })).not.toBeInTheDocument()
+
+    expect(screen.getByText('Por capturar', { selector: 'dt' }).nextElementSibling).toHaveTextContent('3')
+    expect(screen.getByText('Atrasados', { selector: 'dt' }).nextElementSibling).toHaveTextContent('2')
+  })
+
   it('says there are no pending matches', async () => {
     mockApi(base([finished]))
     renderWithProviders(<ResultsPage leagueId="league-1" />)

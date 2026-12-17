@@ -1,10 +1,10 @@
 import { Plus, Trophy } from 'lucide-react'
 import { useState } from 'react'
 
+import { cn } from '@/lib/utils'
+
 import { QueryState } from '@/components/states'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useLeagueTournaments } from '@/features/leagues/api'
 
@@ -60,6 +60,8 @@ const STEPS: Record<keyof typeof LABELS, string[][]> = {
   ],
 }
 
+const panel = 'rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl'
+
 /** Playoffs management page for league admins: generate the bracket and see it. */
 export function PlayoffsPage({ leagueId }: PlayoffsPageProps) {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -69,20 +71,21 @@ export function PlayoffsPage({ leagueId }: PlayoffsPageProps) {
   const teams = useTeamsByLeague(leagueId)
   const playoffMatches = useTournamentMatches(selectedTournamentId, { phase: 'playoffs' })
   const tournamentList = tournaments.data?.data ?? []
-  const format = tournamentList.find((t) => t.id === selectedTournamentId)?.tournament_format
+  const selected = tournamentList.find((t) => t.id === selectedTournamentId)
+  const format = selected?.tournament_format
   const kind = format === 'knockout' || format === 'group_knockout' ? format : 'league'
   const labels = LABELS[kind]
   const teamNames = Object.fromEntries((teams.data?.data ?? []).map((t) => [t.id, t.name]))
 
   return (
-    <section className="space-y-6 py-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <section className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-white drop-shadow-lg sm:text-2xl">{labels.title}</h1>
-          <p className="text-white/80 drop-shadow">{labels.description}</p>
+          <h1 className="text-xl font-bold text-white sm:text-2xl">{labels.title}</h1>
+          <p className="text-sm text-white/60">{labels.description}</p>
         </div>
-        <Button onClick={() => setIsDialogOpen(true)} className="border-0 bg-yellow-500/80 text-white shadow-lg backdrop-blur-md hover:bg-yellow-500/90">
-          <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+        <Button onClick={() => setIsDialogOpen(true)} className="h-9 w-fit border-0 bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300">
+          <Plus className="size-4" aria-hidden="true" />
           {labels.button}
         </Button>
       </div>
@@ -98,57 +101,64 @@ export function PlayoffsPage({ leagueId }: PlayoffsPageProps) {
         description="Configura los parámetros para generar automáticamente la llave de eliminación."
       />
 
-      <Card className="border-white/20 bg-white/10 backdrop-blur-xl">
-        <CardHeader>
-          <CardTitle className="text-white drop-shadow-lg">Llave Generada</CardTitle>
-          <CardDescription className="text-white/80 drop-shadow">Elige el torneo para ver su llave</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="max-w-md space-y-2">
-            <Label htmlFor="bracket-tournament" className="text-white/90">Ver llave del torneo</Label>
-            <Select value={selectedTournamentId} onValueChange={setSelectedTournamentId}>
-              <SelectTrigger id="bracket-tournament" className="w-full rounded-lg border-white/30 bg-white/10 text-white backdrop-blur-md">
-                <SelectValue placeholder="Selecciona un torneo" />
-              </SelectTrigger>
-              <SelectContent className="border-white/20 bg-gray-700/95 backdrop-blur-xl">
-                {tournamentList.map((t) => (
-                  <SelectItem key={t.id} value={t.id} className="text-white">
-                    {t.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+      <section aria-labelledby="bracket-title" className={cn(panel, 'space-y-5 p-4 sm:p-5')}>
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 id="bracket-title" className="flex items-center gap-2 text-base font-semibold text-white">
+              <Trophy className="size-4 text-gol-300" aria-hidden="true" />
+              Llave Generada
+            </h2>
+            <p className="text-sm text-white/60">{selected ? selected.name : 'Elige el torneo para ver su llave'}</p>
           </div>
+          <Select value={selectedTournamentId} onValueChange={setSelectedTournamentId}>
+            <SelectTrigger id="bracket-tournament" aria-label="Ver llave del torneo" className="h-10 w-full border-white/15 bg-white/5 text-white md:w-72">
+              <SelectValue placeholder="Selecciona un torneo" />
+            </SelectTrigger>
+            <SelectContent className="border-white/10 bg-slate-900">
+              {tournamentList.map((t) => (
+                <SelectItem key={t.id} value={t.id} className="text-white">
+                  {t.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-          {selectedTournamentId ? (
-            <QueryState
-              query={playoffMatches}
-              isEmpty={(res) => res.data.length === 0}
-              empty={<p className="py-6 text-center text-white/70">No hay llave generada aún. Usa el botón arriba para crear una.</p>}
-            >
-              {(res) => <PlayoffBracket matches={res.data} teamNames={teamNames} />}
-            </QueryState>
-          ) : (
-            <p className="py-6 text-center text-white/70">Selecciona un torneo arriba para ver su llave</p>
-          )}
-        </CardContent>
-      </Card>
+        {selectedTournamentId ? (
+          <QueryState
+            query={playoffMatches}
+            isEmpty={(res) => res.data.length === 0}
+            empty={
+              <p className="rounded-xl border border-dashed border-white/15 py-10 text-center text-sm text-white/60">
+                No hay llave generada aún. Usa el botón {labels.button} para crear una.
+              </p>
+            }
+          >
+            {(res) => <PlayoffBracket matches={res.data} teamNames={teamNames} />}
+          </QueryState>
+        ) : (
+          <p className="rounded-xl border border-dashed border-white/15 py-10 text-center text-sm text-white/60">Selecciona un torneo arriba para ver su llave</p>
+        )}
+      </section>
 
-      <Card className="border-white/20 bg-white/10 backdrop-blur-xl">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-white drop-shadow-lg">
-            <Trophy className="h-5 w-5 text-yellow-300" aria-hidden="true" />
-            {labels.how}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-sm text-white/80 drop-shadow">
-          {STEPS[kind].map(([lead, text]) => (
-            <p key={lead}>
-              <strong className="text-white">{lead}</strong> {text}
-            </p>
+      <section aria-labelledby="how-title" className={cn(panel, 'p-4 sm:p-5')}>
+        <h2 id="how-title" className="mb-4 text-base font-semibold text-white">
+          {labels.how}
+        </h2>
+        <ol className="grid gap-3 md:grid-cols-2">
+          {STEPS[kind].map(([lead, text], i) => (
+            <li key={lead} className="flex gap-3 rounded-xl border border-white/10 bg-slate-950/40 p-3">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-gol-400/15 text-xs font-bold text-gol-300" aria-hidden="true">
+                {i + 1}
+              </span>
+              <p className="text-sm text-white/70">
+                <strong className="block text-white">{lead!.replace(/^\d+\.\s*/, '').replace(/:$/, '')}</strong>
+                {text}
+              </p>
+            </li>
           ))}
-        </CardContent>
-      </Card>
+        </ol>
+      </section>
     </section>
   )
 }

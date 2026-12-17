@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileArchive, Loader2 } from 'lucide-react'
+import { FileArchive, Loader2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,6 +9,8 @@ import { ApiError } from '@/lib/api/client'
 import { useUploadStorage } from '../api'
 import type { League } from '../types'
 import { formatFileSize, validateApk } from './apk-utils'
+import { panel } from './admin-ui'
+import { cn } from '@/lib/utils'
 
 interface ApkUploadCardProps {
   leagues: League[]
@@ -51,31 +53,44 @@ export function ApkUploadCard({ leagues, leagueId, onLeagueChange }: ApkUploadCa
     }
   }
 
-  return (
-    <div className="rounded-xl bg-slate-800/50 border border-white/10 p-4 md:p-6 space-y-5">
-      <h3 className="text-sm md:text-base font-semibold text-white">Subir APK</h3>
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="league-select" className="text-gray-400 text-sm">Seleccionar Liga *</Label>
-          <Select value={leagueId} onValueChange={onLeagueChange}>
-            <SelectTrigger id="league-select" className="w-full bg-slate-700/50 border-white/10 text-white">
-              <SelectValue placeholder="Elige una liga" />
-            </SelectTrigger>
-            <SelectContent className="bg-slate-900 border-white/10">
-              {leagues.map((league) => (
-                <SelectItem key={league.id} value={league.id} className="text-white hover:bg-slate-800">
-                  {league.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+  const step = 'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold'
 
-        {leagueId && (
+  return (
+    <div className={cn(panel, 'space-y-5 p-4 sm:p-5')}>
+      <h3 className="flex items-center gap-2 text-base font-semibold text-white">
+        <Upload className="size-4 text-gol-300" aria-hidden="true" />
+        Subir APK
+      </h3>
+
+      <div className="space-y-2">
+        <Label htmlFor="league-select" className="flex items-center gap-2 text-sm text-white/80">
+          <span className={cn(step, 'bg-gol-400 text-slate-950')} aria-hidden="true">1</span>
+          Seleccionar Liga *
+        </Label>
+        <Select value={leagueId} onValueChange={onLeagueChange}>
+          <SelectTrigger id="league-select" className="h-10 w-full border-white/15 bg-white/5 text-white">
+            <SelectValue placeholder="Elige una liga" />
+          </SelectTrigger>
+          <SelectContent className="border-white/10 bg-slate-900">
+            {leagues.map((league) => (
+              <SelectItem key={league.id} value={league.id} className="text-white hover:bg-slate-800">
+                {league.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className={cn('space-y-3 border-t border-white/10 pt-4', !leagueId && 'opacity-50')}>
+        <p className="flex items-center gap-2 text-sm text-white/80">
+          <span className={cn(step, leagueId ? 'bg-gol-400 text-slate-950' : 'bg-white/10 text-white/60')} aria-hidden="true">2</span>
+          Elige el archivo y súbelo
+        </p>
+        {leagueId ? (
           <>
-            <div className="space-y-2 pt-3 border-t border-white/10">
-              <Label htmlFor="apk-upload" className="text-gray-400 text-sm flex items-center gap-1">
-                <FileArchive className="h-3.5 w-3.5" aria-hidden="true" />
+            <div className="space-y-2">
+              <Label htmlFor="apk-upload" className="flex items-center gap-1 text-xs text-white/60">
+                <FileArchive className="size-3.5" aria-hidden="true" />
                 Seleccionar APK (máx. 150MB) *
               </Label>
               <Input
@@ -85,20 +100,25 @@ export function ApkUploadCard({ leagues, leagueId, onLeagueChange }: ApkUploadCa
                 accept=".apk"
                 onChange={handleFile}
                 disabled={upload.isPending}
-                className="bg-slate-700/50 border-white/10 text-white file:text-gray-400 file:bg-slate-600/50 file:border-0 file:rounded file:px-2 file:py-1 file:mr-3"
+                className="h-auto cursor-pointer rounded-xl border-dashed border-white/20 bg-white/5 py-3 text-white file:mr-3 file:rounded-md file:border-0 file:bg-gol-400/15 file:px-3 file:py-1 file:text-gol-200"
               />
               {file && (
-                <div className="mt-2 rounded-lg bg-blue-500/10 border border-blue-500/20 p-3">
-                  <p className="font-medium text-white text-sm">{file.name}</p>
-                  <p className="text-xs text-gray-500">{formatFileSize(file.size)}</p>
+                <div className="flex items-center gap-3 rounded-xl border border-gol-400/20 bg-gol-400/5 p-3">
+                  <FileArchive className="size-5 shrink-0 text-gol-300" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-white">{file.name}</p>
+                    <p className="text-xs text-white/50">{formatFileSize(file.size)}</p>
+                  </div>
                 </div>
               )}
             </div>
-            <Button onClick={handleUpload} disabled={upload.isPending || !file} className="w-full bg-gol-400 hover:bg-gol-300 text-slate-950 border-0">
-              {upload.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+            <Button onClick={handleUpload} disabled={upload.isPending || !file} className="h-10 w-full border-0 bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300">
+              {upload.isPending && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}
               {upload.isPending ? 'Subiendo…' : 'Subir APK'}
             </Button>
           </>
+        ) : (
+          <p className="text-xs text-white/50">Primero elige la liga a la que pertenece la app.</p>
         )}
       </div>
     </div>

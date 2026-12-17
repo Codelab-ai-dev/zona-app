@@ -17,7 +17,7 @@ const stats: SystemStatsData = {
   team_owners: 250,
 }
 
-const card = (title: string) => screen.getByText(title).closest('div')!.parentElement!
+const card = (title: string) => screen.getByRole('region', { name: title })
 
 describe('SystemStats', () => {
   it('shows the loading state first', () => {
@@ -43,11 +43,34 @@ describe('SystemStats', () => {
       expect(within(card(title)).getByText(active)).toBeInTheDocument()
       expect(within(card(title)).getByText(total)).toBeInTheDocument()
     }
-    expect(within(card('Ligas')).getByText('3 inactivos')).toBeInTheDocument()
+    expect(within(card('Ligas')).getByText('3 inactivas')).toBeInTheDocument()
+    expect(within(card('Equipos')).getByText('10 inactivos')).toBeInTheDocument()
     expect(within(card('Torneos')).getByText('Todos activos')).toBeInTheDocument()
     expect(screen.getByText('290/300')).toBeInTheDocument()
     expect(screen.getByText('11')).toBeInTheDocument()
     expect(requestsTo(fetchMock, 'GET /users')).toHaveLength(0)
+  })
+
+  it('points to inactive leagues and users that need a look', async () => {
+    mockApi({ 'GET /admin/stats': { body: stats }, 'GET /leagues/admin': { body: pageOf([league, inactiveLeague]) } })
+    renderWithProviders(<SystemStats />)
+
+    const pending = await screen.findByRole('region', { name: 'Pendientes' })
+    expect(within(pending).getByText(/3 ligas inactivas/)).toBeInTheDocument()
+    expect(within(pending).getByText(/10 usuarios inactivos/)).toBeInTheDocument()
+    expect(within(pending).getByRole('link', { name: 'Revisar ligas' })).toHaveAttribute('href', '/admin/ligas')
+    expect(within(pending).getByRole('link', { name: 'Revisar usuarios' })).toHaveAttribute('href', '/admin/usuarios')
+  })
+
+  it('says all is in order when everything is active', async () => {
+    const allActive = { ...stats, leagues: { total: 2, active: 2 }, users: { total: 5, active: 5 } }
+    mockApi({ 'GET /admin/stats': { body: allActive }, 'GET /leagues/admin': { body: pageOf([league]) } })
+    renderWithProviders(<SystemStats />)
+
+    expect(await screen.findByText(/Todo en orden/)).toBeInTheDocument()
+    const recent = screen.getByRole('region', { name: 'Ligas Recientes' })
+    expect(within(recent).getByText('Liga Premier')).toBeInTheDocument()
+    expect(within(recent).getByText('Activa')).toBeInTheDocument()
   })
 
   it('shows the failure message when the stats request fails', async () => {

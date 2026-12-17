@@ -11,15 +11,15 @@ import type { MatchWithRelations } from '../types'
 import { PosterCanvas } from './poster-canvas'
 
 /**
- * The preview shrinks the poster with CSS `zoom` inside a dialog centered with
- * `transform`. html2canvas measures with getBoundingClientRect, which both
- * distort, so the PNG came out squashed. Undo them on the cloned document.
+ * The preview shrinks the poster with CSS `zoom` inside a scrolling dialog
+ * centered with `transform`; html2canvas measures with getBoundingClientRect,
+ * so all of that leaks into the PNG (cropped edge, stray lines). Render the
+ * cloned poster alone on an empty page instead.
  */
-function unscalePreview(clone: HTMLElement) {
-  for (let node = clone.parentElement; node; node = node.parentElement) {
-    node.style.zoom = '1'
-    node.style.transform = 'none'
-  }
+function isolatePoster(doc: Document, clone: HTMLElement) {
+  doc.body.replaceChildren(clone)
+  doc.body.style.cssText = 'margin:0;padding:0;width:900px;'
+  doc.documentElement.style.cssText = 'margin:0;padding:0;'
 }
 
 interface MatchPosterGeneratorProps {
@@ -75,7 +75,8 @@ export function MatchPosterGenerator({ open, onOpenChange, matches, tournamentNa
         allowTaint: true,
         backgroundColor: null,
         width: 900,
-        onclone: (_doc, clone) => unscalePreview(clone),
+        windowWidth: 900,
+        onclone: isolatePoster,
       })
 
       const link = document.createElement('a')

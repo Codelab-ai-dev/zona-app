@@ -1,49 +1,56 @@
-import { Wallet } from 'lucide-react'
-
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { BarChart3, Lock, Receipt, ShieldAlert, Wallet } from 'lucide-react'
 
 const previews = [
-  { title: 'Cuotas', description: 'Inscripción de equipos y jugadores', icon: '💰' },
-  { title: 'Multas', description: 'Tarjetas, incomparecencias', icon: '🟨' },
-  { title: 'Reportes', description: 'Estados de cuenta', icon: '📊' },
+  { title: 'Cuotas', description: 'Inscripción de equipos y jugadores', icon: Wallet },
+  { title: 'Multas', description: 'Tarjetas, incomparecencias', icon: ShieldAlert },
+  { title: 'Reportes', description: 'Estados de cuenta', icon: BarChart3 },
 ]
 
 /** Shown when the league does not have the "finance" feature (the super admin toggles it). */
 export function FinanceDisabled() {
   return (
-    <section aria-labelledby="finance-title" className="space-y-6">
-      <div className="mb-6">
-        <h2 id="finance-title" className="text-xl sm:text-2xl font-bold text-white drop-shadow-lg">
+    <section aria-labelledby="finance-title" className="space-y-6 pb-8">
+      <header>
+        <h1 id="finance-title" className="text-xl font-bold text-white sm:text-2xl">
           Gestión Financiera
-        </h2>
-        <p className="text-white/80 drop-shadow">Control de cuotas, multas y pagos de la liga</p>
+        </h1>
+        <p className="mt-0.5 text-sm text-white/60">Control de cuotas, multas y pagos de la liga</p>
+      </header>
+
+      <div role="note" className="rounded-2xl border border-amber-400/25 bg-amber-400/[0.07] p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-400/15" aria-hidden="true">
+            <Lock className="size-5 text-amber-300" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-semibold text-amber-100">Módulo no activado</h2>
+            <p className="mt-1 text-sm text-amber-100/75">El módulo de Gestión Financiera permite administrar:</p>
+            <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-sm text-white/70 sm:grid-cols-2">
+              {[
+                'Cuotas de inscripción de equipos y jugadores',
+                'Multas por tarjetas amarillas y rojas',
+                'Multas por incomparecencia',
+                'Estados de cuenta por equipo',
+                'Reportes financieros',
+                'Generación automática de multas',
+              ].map((item) => (
+                <li key={item} className="flex gap-2">
+                  <Receipt className="mt-0.5 size-3.5 shrink-0 text-amber-300/80" aria-hidden="true" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-sm text-amber-100/80">Contacta al administrador del sistema para activar esta función.</p>
+          </div>
+        </div>
       </div>
 
-      <Alert className="backdrop-blur-xl bg-amber-500/10 border-amber-500/30">
-        <Wallet className="h-5 w-5 text-amber-400" aria-hidden="true" />
-        <AlertTitle className="text-amber-200 font-semibold">Módulo no activado</AlertTitle>
-        <AlertDescription className="text-amber-100/80 mt-2">
-          <p className="mb-4">El módulo de Gestión Financiera permite administrar:</p>
-          <ul className="list-disc list-inside space-y-1 mb-4 text-sm">
-            <li>Cuotas de inscripción de equipos y jugadores</li>
-            <li>Multas por tarjetas amarillas y rojas</li>
-            <li>Multas por incomparecencia</li>
-            <li>Estados de cuenta por equipo</li>
-            <li>Reportes financieros</li>
-            <li>Generación automática de multas</li>
-          </ul>
-          <p className="text-sm">Contacta al administrador del sistema para activar esta función.</p>
-        </AlertDescription>
-      </Alert>
-
-      <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3" aria-hidden="true">
         {previews.map((item) => (
-          <div key={item.title} className="p-6 backdrop-blur-xl bg-white/5 border border-white/10 rounded-lg opacity-50">
-            <div className="text-3xl mb-3" aria-hidden="true">
-              {item.icon}
-            </div>
+          <div key={item.title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 opacity-60">
+            <item.icon className="mb-3 size-6 text-white/40" />
             <h3 className="font-semibold text-white/70">{item.title}</h3>
-            <p className="text-sm text-white/50">{item.description}</p>
+            <p className="text-sm text-white/45">{item.description}</p>
           </div>
         ))}
       </div>

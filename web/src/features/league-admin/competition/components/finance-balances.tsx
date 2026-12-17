@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react'
 
 import { ErrorState, LoadingState } from '@/components/states'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -12,9 +11,9 @@ import { useCurrency, useTeamBalances } from '../api'
 import { absAmount, formatMoney, sumAmounts } from '../money'
 import type { TeamBalance } from '../types'
 import { TeamAvatar, TeamStatusBadge } from './finance-status-badge'
+import { financeField, financeHead, financePanel } from './finance-ui'
 import { TeamBalanceDialog } from './team-balance-dialog'
 
-const head = 'text-white/70'
 
 /** "Balance por Equipo": charges, payments and pending balance of every team, highest debt first. */
 export function FinanceBalances({ leagueId }: { leagueId: string }) {
@@ -29,51 +28,55 @@ export function FinanceBalances({ leagueId }: { leagueId: string }) {
 
   return (
     <>
-      <Card className="backdrop-blur-xl bg-white/10 border-white/20">
-        <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <CardTitle className="text-white drop-shadow-lg">Balance por Equipo</CardTitle>
-              <CardDescription className="text-white/70">
-                {all.length} equipos - <span className="text-emerald-400">{all.length - withDebt} al corriente</span>
-                {withDebt > 0 && <span className="text-red-400"> - {withDebt} con deuda</span>}
-              </CardDescription>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-white/50">Total Pendiente</p>
-              <p className="text-lg font-bold text-red-400">{formatMoney(sumAmounts(all.map((b) => b.pending_balance)), currency)}</p>
-            </div>
+      <section aria-labelledby="fin-balance-title" className={financePanel}>
+        <div className="flex flex-col gap-4 border-b border-white/10 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div>
+            <h3 id="fin-balance-title" className="font-semibold text-white">Balance por Equipo</h3>
+            <p className="mt-0.5 text-xs text-white/50">
+              {all.length} equipos - <span className="text-gol-300">{all.length - withDebt} al corriente</span>
+              {withDebt > 0 && <span className="text-red-300"> - {withDebt} con deuda</span>}
+            </p>
           </div>
-          <div className="relative max-w-sm mt-4">
+          <div className="rounded-xl border border-red-500/25 bg-red-500/[0.07] px-3 py-2 sm:text-right">
+            <p className="text-[11px] uppercase tracking-wide text-white/50">Total Pendiente</p>
+            <p className="font-display text-lg font-bold tabular-nums text-red-300">{formatMoney(sumAmounts(all.map((b) => b.pending_balance)), currency)}</p>
+          </div>
+        </div>
+        <div className="space-y-4 px-4 py-4 sm:px-5">
+          <div className="relative max-w-sm">
             <Label htmlFor="balance-search" className="sr-only">
               Buscar equipo
             </Label>
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50" aria-hidden="true" />
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/40" aria-hidden="true" />
             <Input
               id="balance-search"
+              type="search"
               placeholder="Buscar equipo..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 backdrop-blur-md bg-white/10 border-white/20 text-white placeholder:text-white/50"
+              className={`pl-10 ${financeField}`}
             />
           </div>
-        </CardHeader>
-        <CardContent>
           {balances.isPending ? (
             <LoadingState label="Cargando equipos…" />
           ) : balances.isError ? (
             <ErrorState error={balances.error} onRetry={() => void balances.refetch()} />
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
+            <div className="-mx-4 overflow-x-auto sm:-mx-5">
+              <Table className="md:min-w-[640px]">
                 <TableHeader>
                   <TableRow className="border-white/10 hover:bg-transparent">
-                    <TableHead className={head}>Equipo</TableHead>
-                    <TableHead className={`${head} text-right`}>Total Cargos</TableHead>
-                    <TableHead className={`${head} text-right`}>Total Pagado</TableHead>
-                    <TableHead className={`${head} text-right`}>Saldo Pendiente</TableHead>
-                    <TableHead className={head}>Estado</TableHead>
-                    <TableHead className={`${head} text-right`}>Acciones</TableHead>
+                    <TableHead className={`${financeHead} pl-4 sm:pl-5`}>Equipo</TableHead>
+                    <TableHead className={`${financeHead} hidden text-right md:table-cell`}>Total Cargos</TableHead>
+                    <TableHead className={`${financeHead} hidden text-right md:table-cell`}>Total Pagado</TableHead>
+                    <TableHead className={`${financeHead} text-right`}>
+                      <span className="sm:hidden">Saldo</span>
+                      <span className="hidden sm:inline">Saldo Pendiente</span>
+                    </TableHead>
+                    <TableHead className={`${financeHead} hidden sm:table-cell`}>Estado</TableHead>
+                    <TableHead className={`${financeHead} pr-4 text-right sm:pr-5`}>
+                      <span className="sr-only">Acciones</span>
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -81,45 +84,45 @@ export function FinanceBalances({ leagueId }: { leagueId: string }) {
                     rows.map((team) => {
                       const pending = Number(team.pending_balance)
                       return (
-                        <TableRow key={team.team_id} className="border-white/10 hover:bg-white/5">
-                          <TableCell>
+                        <TableRow key={team.team_id} className="border-white/5 hover:bg-white/[0.03]">
+                          <TableCell className="pl-4 sm:pl-5">
                             <div className="flex items-center gap-3">
                               <TeamAvatar name={team.team_name} logo={team.team_logo} />
-                              <div>
-                                <p className="text-white font-medium">{team.team_name}</p>
-                                {team.pending_fines_count > 0 && <p className="text-xs text-amber-400">{team.pending_fines_count} multa(s) pendiente(s)</p>}
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-medium text-white">{team.team_name}</p>
+                                {team.pending_fines_count > 0 && <p className="text-xs text-amber-300">{team.pending_fines_count} multa(s) pendiente(s)</p>}
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell className="text-right text-white/80">{formatMoney(team.total_charges, currency)}</TableCell>
-                          <TableCell className="text-right text-emerald-400">{formatMoney(team.total_paid, currency)}</TableCell>
+                          <TableCell className="hidden text-right text-sm tabular-nums text-white/70 md:table-cell">{formatMoney(team.total_charges, currency)}</TableCell>
+                          <TableCell className={`hidden text-right text-sm tabular-nums md:table-cell ${Number(team.total_paid) > 0 ? 'text-gol-300' : 'text-white/50'}`}>{formatMoney(team.total_paid, currency)}</TableCell>
                           <TableCell className="text-right">
-                            <span className={`font-semibold ${pending > 0 ? 'text-red-400' : pending < 0 ? 'text-emerald-400' : 'text-white/60'}`}>
+                            <span className={`text-sm font-semibold tabular-nums ${pending > 0 ? 'text-red-300' : pending < 0 ? 'text-gol-300' : 'text-white/50'}`}>
                               {pending > 0 ? '-' : ''}
                               {formatMoney(absAmount(team.pending_balance), currency)}
                             </span>
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="hidden sm:table-cell">
                             <TeamStatusBadge pendingBalance={team.pending_balance} overdueCount={team.overdue_count} />
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="pr-4 text-right sm:pr-5">
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => setSelected(team)}
                               aria-label={`Ver estado de cuenta de ${team.team_name}`}
-                              className="text-white/70 hover:text-white hover:bg-white/10"
+                              className="h-8 text-white/70 hover:bg-white/10 hover:text-white"
                             >
-                              <Eye className="w-4 h-4 mr-2" aria-hidden="true" />
-                              Ver
+                              <Eye className="size-4 sm:mr-1.5" aria-hidden="true" />
+                              <span className="hidden sm:inline">Ver</span>
                             </Button>
                           </TableCell>
                         </TableRow>
                       )
                     })
                   ) : (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center text-white/60 py-8">
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={6} className="py-8 text-center text-sm text-white/60">
                         No se encontraron equipos
                       </TableCell>
                     </TableRow>
@@ -128,8 +131,8 @@ export function FinanceBalances({ leagueId }: { leagueId: string }) {
               </Table>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
       {selected && <TeamBalanceDialog leagueId={leagueId} team={selected} onClose={() => setSelected(null)} />}
     </>
   )

@@ -17,6 +17,8 @@ export interface Match {
   playoff_position?: number
   leg?: Leg
   bye_team_id?: string
+  home_penalties?: number
+  away_penalties?: number
   is_published: boolean
   created_at: string
   updated_at: string

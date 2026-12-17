@@ -24,9 +24,9 @@ const NONE = 'none'
 /** "+52 55 1234-5678" -> "525512345678": the API takes 10-15 digits without symbols. */
 export const cleanPhone = (value: string) => value.replace(/[\s\-()]/g, '').replace(/^\+/, '')
 const phoneFormatError = 'Formato de teléfono inválido. Debe ser: +52XXXXXXXXXX'
-const trigger = 'h-10 bg-slate-800/50 border-white/10 text-white text-sm'
-const inputClass = 'h-10 bg-slate-800/50 border-white/10 text-white placeholder:text-gray-500 text-sm'
-const labelClass = 'text-[10px] md:text-xs text-gray-400'
+const trigger = 'h-10 border-white/15 bg-white/[0.04] text-white focus-visible:border-gol-400/60 focus-visible:ring-gol-400/25 text-sm'
+const inputClass = 'h-10 border-white/15 bg-white/[0.04] text-white focus-visible:border-gol-400/60 focus-visible:ring-gol-400/25 placeholder:text-white/35 text-sm'
+const labelClass = 'text-xs font-medium text-white/70'
 
 export function WhatsAppForm({ leagueId, link, onClose }: WhatsAppFormProps) {
   const [formData, setFormData] = useState({
@@ -110,7 +110,7 @@ export function WhatsAppForm({ leagueId, link, onClose }: WhatsAppFormProps) {
             <MessageSquare className="w-5 h-5 text-gol-400" aria-hidden="true" />
             {link ? 'Editar' : 'Crear'} Vínculo de WhatsApp
           </DialogTitle>
-          <DialogDescription className="text-gray-400 text-xs md:text-sm">
+          <DialogDescription className="text-xs text-white/60 md:text-sm">
             {link ? 'Actualiza la información del vínculo de WhatsApp' : 'Vincula un número de WhatsApp con un usuario de tu liga'}
           </DialogDescription>
         </DialogHeader>
@@ -123,10 +123,10 @@ export function WhatsAppForm({ leagueId, link, onClose }: WhatsAppFormProps) {
             </Alert>
           )}
 
-          <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+          <div className="rounded-lg border border-sky-400/25 bg-sky-400/10 p-3">
             <div className="flex gap-2">
-              <AlertCircle className="h-4 w-4 text-blue-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
-              <p className="text-xs text-blue-300/90">El formato del número debe incluir el código de país (ejemplo: +5215512345678)</p>
+              <AlertCircle className="h-4 w-4 text-sky-300 flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="text-xs text-sky-100/85">El formato del número debe incluir el código de país (ejemplo: +5215512345678)</p>
             </div>
           </div>
 
@@ -227,7 +227,7 @@ export function WhatsAppForm({ leagueId, link, onClose }: WhatsAppFormProps) {
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-xs text-gray-500">El torneo determina qué datos puede consultar el usuario en WhatsApp</p>
+            <p className="text-xs text-white/45">El torneo determina qué datos puede consultar el usuario en WhatsApp</p>
             {errors.tournament_id && (
               <p id="tournament-error" className="text-xs text-red-400">
                 {errors.tournament_id}
@@ -249,10 +249,10 @@ export function WhatsAppForm({ leagueId, link, onClose }: WhatsAppFormProps) {
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose} disabled={pending} className="text-gray-400 hover:text-white hover:bg-slate-800/50">
+            <Button type="button" variant="ghost" onClick={onClose} disabled={pending} className="text-white/70 hover:bg-white/10 hover:text-white">
               Cancelar
             </Button>
-            <Button type="submit" className="bg-gol-400 hover:bg-gol-300 text-slate-950" disabled={pending || !formData.phone_number.trim()}>
+            <Button type="submit" className="bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300" disabled={pending || !formData.phone_number.trim()}>
               {pending && <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />}
               {pending ? (link ? 'Actualizando...' : 'Creando...') : link ? 'Actualizar Vínculo' : 'Crear Vínculo'}
             </Button>

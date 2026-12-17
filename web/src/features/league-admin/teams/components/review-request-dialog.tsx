@@ -17,7 +17,7 @@ interface Props {
   onClose: () => void
 }
 
-const info = 'text-sm font-semibold text-white'
+const info = 'text-xs text-white/50'
 
 /** Review dialog of the original app: approve and register the player, or reject with a required reason. */
 export function ReviewRequestDialog({ request, teamName, pending, onReview, onClose }: Props) {
@@ -36,30 +36,30 @@ export function ReviewRequestDialog({ request, teamName, pending, onReview, onCl
       <DialogContent className="max-w-2xl border-white/10 bg-slate-900 text-white">
         <DialogHeader>
           <DialogTitle>Revisar Solicitud de Jugador</DialogTitle>
-          <DialogDescription className="text-gray-400">Revisa la información y decide si aprobar o rechazar la solicitud</DialogDescription>
+          <DialogDescription className="text-white/60">Revisa la información y decide si aprobar o rechazar la solicitud</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4 rounded-lg bg-slate-800/50 p-4">
+          <div className="grid grid-cols-2 gap-4 rounded-xl border border-white/10 bg-white/[0.04] p-4">
             <div>
               <p className={info}>Jugador:</p>
-              <p className="text-sm text-gray-300">{request.player_name}</p>
+              <p className="text-sm font-medium text-white">{request.player_name}</p>
             </div>
             <div>
               <p className={info}>Posición:</p>
-              <p className="text-sm text-gray-300">{request.player_position}</p>
+              <p className="text-sm font-medium text-white">{request.player_position}</p>
             </div>
             <div>
               <p className={info}>Número:</p>
-              <p className="text-sm text-gray-300">#{request.jersey_number}</p>
+              <p className="text-sm font-medium text-white">#{request.jersey_number}</p>
             </div>
             <div>
               <p className={info}>Equipo:</p>
-              <p className="text-sm text-gray-300">{teamName}</p>
+              <p className="text-sm font-medium text-white">{teamName}</p>
             </div>
           </div>
           <div>
-            <p className="text-base font-medium">Justificación del Equipo:</p>
-            <p className="mt-1 rounded bg-slate-800/50 p-3 text-sm text-gray-300">{request.reason}</p>
+            <p className="text-sm font-medium text-white/80">Justificación del Equipo:</p>
+            <p className="mt-1 rounded-xl border border-white/10 bg-slate-950/40 p-3 text-sm text-white/85">{request.reason}</p>
           </div>
           <div>
             <Label htmlFor="review-notes">Notas de Revisión (opcional para aprobación, requerida para rechazo)</Label>
@@ -69,11 +69,11 @@ export function ReviewRequestDialog({ request, teamName, pending, onReview, onCl
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Agrega comentarios sobre tu decisión..."
               rows={3}
-              className="mt-1 border-white/10 bg-slate-800/50 text-white placeholder:text-gray-500"
+              className="mt-1 border-white/15 bg-white/5 text-white placeholder:text-white/40"
             />
           </div>
-          <div className="flex gap-3 pt-4">
-            <Button onClick={() => onReview('approved', notes.trim() ? notes : undefined)} disabled={pending} className="flex-1 bg-gol-400 text-slate-950 hover:bg-gol-500">
+          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+            <Button onClick={() => onReview('approved', notes.trim() ? notes : undefined)} disabled={pending} className="flex-1 bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300">
               {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <CheckCircle className="mr-2 h-4 w-4" aria-hidden="true" />}
               {pending ? 'Procesando...' : 'Aprobar y Registrar Jugador'}
             </Button>

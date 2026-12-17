@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { area as adminArea } from '@/features/admin/routes'
+import { area as teamOwnerArea } from '@/features/team-owner/routes'
 import { renderWithProviders } from '@/test/render'
 
 import type { NavItem } from '../area'
@@ -8,8 +10,9 @@ import { DashboardLayout } from './dashboard-layout'
 import { gateTabs, orderTabs } from './dashboard-nav'
 import type { LeagueCapabilities } from './league-capabilities'
 
+const auth: { role: string } = { role: 'league_admin' }
 vi.mock('@/lib/auth/auth-context', () => ({
-  useAuth: () => ({ status: 'authenticated', profile: { id: 'u1', name: 'Ana', role: 'league_admin' }, signIn: vi.fn(), signOut: vi.fn() }),
+  useAuth: () => ({ status: 'authenticated', profile: { id: 'u1', name: 'Ana', role: auth.role }, signIn: vi.fn(), signOut: vi.fn() }),
 }))
 
 const caps: { current: LeagueCapabilities } = { current: makeCaps([], []) }
@@ -38,6 +41,7 @@ const nav: NavItem[] = [
 describe('dashboard navigation', () => {
   beforeEach(() => {
     caps.current = makeCaps([], ['league'])
+    auth.role = 'league_admin'
   })
 
   it('places Resultados right after Calendario, as in the original', () => {
@@ -51,6 +55,49 @@ describe('dashboard navigation', () => {
       'Posiciones',
       'Otra',
     ])
+  })
+
+  it('gives the team owner one header tab per section, like the league admin', () => {
+    const tabs = orderTabs(teamOwnerArea.nav ?? [])
+    expect(tabs.map((i) => i.label)).toEqual([
+      'Resumen',
+      'Posiciones',
+      'Calendario',
+      'Estadísticas',
+      'Goleadores',
+      'Jugadores',
+      'Cuerpo Técnico',
+      'Mi Equipo',
+      'Uniformes',
+      'Configuración',
+      'Solicitudes',
+    ])
+    expect(tabs[0]?.to).toBe('/mi-equipo')
+    expect(tabs.every((i) => i.roles.length === 1 && i.roles[0] === 'team_owner')).toBe(true)
+  })
+
+  it('shows the team owner sections as header tabs', () => {
+    auth.role = 'team_owner'
+    renderWithProviders(<DashboardLayout nav={[...nav, ...(teamOwnerArea.nav ?? [])]}>contenido</DashboardLayout>, { route: '/mi-equipo/jugadores' })
+
+    const tabs = screen.getByRole('navigation', { name: 'Panel' })
+    expect(within(tabs).getByRole('link', { name: 'Jugadores' })).toHaveAttribute('aria-current', 'page')
+    expect(within(tabs).getByRole('link', { name: 'Resumen' })).toHaveAttribute('href', '/mi-equipo')
+    expect(within(tabs).queryByRole('link', { name: 'Posiciones' })).toHaveAttribute('href', '/mi-equipo/posiciones')
+    expect(within(tabs).queryByRole('link', { name: 'Calendario' })).toHaveAttribute('href', '/mi-equipo/calendario')
+    expect(within(tabs).queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
+  })
+
+  it('shows the super admin sections as header tabs, without Zona Play', () => {
+    auth.role = 'super_admin'
+    const play: NavItem = { to: '/play/admin', label: 'Zona Play', roles: ['league_admin', 'super_admin'] }
+    renderWithProviders(<DashboardLayout nav={[...(adminArea.nav ?? []), play]}>contenido</DashboardLayout>, { route: '/admin/usuarios' })
+
+    const tabs = screen.getByRole('navigation', { name: 'Panel' })
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Resumen', 'Ligas', 'Usuarios', 'App Móvil'])
+    expect(within(tabs).getByRole('link', { name: 'Usuarios' })).toHaveAttribute('aria-current', 'page')
+    expect(within(tabs).getByRole('link', { name: 'Resumen' })).toHaveAttribute('href', '/admin')
+    expect(within(tabs).getByRole('link', { name: 'App Móvil' })).toHaveAttribute('href', '/admin/app-movil')
   })
 
   it('hides tabs the leagues cannot use, like the original', () => {

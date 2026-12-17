@@ -31,6 +31,27 @@ describe('Suspensions page', () => {
     expect(screen.getAllByRole('button', { name: 'Cancelar' })).toHaveLength(1)
   })
 
+  it('summarizes pending matches and filters the list by status', async () => {
+    mockApi({
+      ...mineOne,
+      [listRoute]: list([
+        suspension(),
+        suspension({ id: 's2', reason: 'Insultos', status: 'completed' }),
+        suspension({ id: 's3', reason: 'Doble amarilla', matches_to_serve: 2, matches_served: 0 }),
+      ]),
+    })
+    const { user } = renderWithProviders(<SuspensionsPageComponent />)
+
+    await screen.findByText('Agresión')
+    expect(screen.getByText('Partidos por cumplir', { selector: 'dt' }).nextElementSibling).toHaveTextContent('4')
+
+    await user.click(screen.getByRole('button', { name: 'Completadas (1)' }))
+    expect(screen.getByRole('button', { name: 'Completadas (1)' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Insultos')).toBeInTheDocument()
+    expect(screen.queryByText('Agresión')).not.toBeInTheDocument()
+    expect(screen.queryByText('Doble amarilla')).not.toBeInTheDocument()
+  })
+
   it('shows the empty state', async () => {
     mockApi({ ...mineOne, [listRoute]: list([]) })
     renderWithProviders(<SuspensionsPageComponent />)

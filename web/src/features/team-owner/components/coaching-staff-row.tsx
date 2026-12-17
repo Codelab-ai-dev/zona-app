@@ -1,11 +1,9 @@
-import { Pencil, QrCode, Trash2 } from 'lucide-react'
+import { Apple, ClipboardList, Dumbbell, HeartPulse, Pencil, QrCode, RotateCcw, Stethoscope, Trash2, UserRound, Users, type LucideIcon } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 
-import { glassCard, glassOutlineButton } from '../glass'
 import type { CoachingStaff } from '../types'
 import { initials } from '../utils'
 
@@ -17,7 +15,15 @@ function age(birthDate: string): number {
   return years
 }
 
-/** One staff member of the Cuerpo Técnico tab, in the original glass card. */
+const roleIcons: Record<string, LucideIcon> = {
+  'Entrenador Principal': ClipboardList,
+  'Asistente Técnico': Users,
+  'Preparador Físico': Dumbbell,
+  Médico: Stethoscope,
+  Kinesiologo: HeartPulse,
+  Nutricionista: Apple,
+}
+
 interface CoachingStaffRowProps {
   staff: CoachingStaff
   onEdit: () => void
@@ -26,60 +32,82 @@ interface CoachingStaffRowProps {
   /** Omitted when the league has no QR credentials. */
   onCredential?: () => void
   reactivating?: boolean
+  /** The head coach gets a larger card at the top of the section. */
+  featured?: boolean
 }
 
-export function CoachingStaffRow({ staff, onEdit, onDeactivate, onReactivate, onCredential, reactivating }: CoachingStaffRowProps) {
+const actionButton = 'h-9 text-white/80 hover:bg-white/10 hover:text-white'
+
+/** One member of the Cuerpo Técnico section: photo, role, identity details and actions. */
+export function CoachingStaffRow({ staff, onEdit, onDeactivate, onReactivate, onCredential, reactivating, featured }: CoachingStaffRowProps) {
+  const RoleIcon = roleIcons[staff.role] ?? UserRound
+  const details = [staff.birth_date && `${age(staff.birth_date)} años`, staff.cedula && `Cédula ${staff.cedula}`].filter(Boolean)
+
   return (
-    <Card className={glassCard}>
-      <CardHeader>
-        <div className="flex items-center space-x-3">
-          <Avatar className="w-12 h-12">
-            {staff.photo && <AvatarImage src={staff.photo} alt={staff.name} />}
-            <AvatarFallback className="bg-blue-500/30 text-blue-300 font-bold border border-blue-300/50">{initials(staff.name)}</AvatarFallback>
-          </Avatar>
-          <div>
-            <CardTitle className="text-base sm:text-lg text-white drop-shadow-lg">{staff.name}</CardTitle>
-            <CardDescription className="text-white/70 drop-shadow">{staff.role}</CardDescription>
-          </div>
-        </div>
-        <Badge className={`w-fit backdrop-blur-md border-0 text-white ${staff.is_active ? 'bg-emerald-600/90' : 'bg-gray-500/80'}`}>
-          {staff.is_active ? 'Activo' : 'Inactivo'}
-        </Badge>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-2">
-          {staff.cedula && <p className="text-sm text-white/80 drop-shadow">Cédula: {staff.cedula}</p>}
-          {staff.birth_date && <p className="text-sm text-white/80 drop-shadow">Edad: {age(staff.birth_date)} años</p>}
-          {staff.created_at && (
-            <p className="text-sm text-white/70 drop-shadow">Registrado: {new Date(staff.created_at).toLocaleDateString('es-ES')}</p>
+    <article
+      aria-label={staff.name}
+      className={cn(
+        'relative flex h-full flex-col overflow-hidden rounded-2xl border transition-colors',
+        featured ? 'border-gol-400/30 bg-gol-400/[0.06]' : 'border-white/15 bg-white/5 hover:border-white/25',
+        !staff.is_active && 'opacity-60',
+      )}
+    >
+      {featured && <div aria-hidden="true" className="gol-stripes pointer-events-none absolute inset-0 opacity-30 [mask-image:linear-gradient(110deg,black,transparent_55%)]" />}
+
+      <div className={cn('relative flex items-center gap-4', featured ? 'p-5' : 'p-4')}>
+        <Avatar className={cn('shrink-0 border border-white/15', featured ? 'size-20' : 'size-14')}>
+          {staff.photo && <AvatarImage src={staff.photo} alt={staff.name} className="object-cover" />}
+          <AvatarFallback className={cn('bg-slate-800 font-bold text-white/80', featured ? 'text-xl' : 'text-base')}>{initials(staff.name)}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1">
+          <p className={cn('inline-flex items-center gap-1.5 text-xs font-medium', featured ? 'text-gol-300' : 'text-white/70')}>
+            <RoleIcon className="size-3.5" aria-hidden="true" />
+            {staff.role}
+          </p>
+          <p className={cn('truncate font-semibold text-white', featured ? 'mt-0.5 font-display text-xl sm:text-2xl' : 'text-base')}>{staff.name}</p>
+          {details.length > 0 && <p className="mt-0.5 text-xs text-white/50">{details.join(' · ')}</p>}
+          {!staff.is_active && (
+            <span className="mt-1.5 inline-block rounded-full border border-white/20 px-2 py-0.5 text-xs font-medium text-white/70">Inactivo</span>
           )}
-          <div className="flex flex-wrap gap-2 pt-2">
-            <Button variant="outline" size="sm" onClick={onEdit} aria-label={`Editar a ${staff.name}`} className={glassOutlineButton}>
-              <Pencil className="w-4 h-4" aria-hidden="true" />
-            </Button>
-            {onCredential && (
-              <Button variant="outline" size="sm" onClick={onCredential} aria-label={`Credencial de ${staff.name}`} className={glassOutlineButton}>
-                <QrCode className="w-4 h-4" aria-hidden="true" />
-              </Button>
-            )}
-            {staff.is_active ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onDeactivate}
-                aria-label={`Desactivar a ${staff.name}`}
-                className="backdrop-blur-md bg-red-500/30 border-red-300/50 text-red-300 hover:bg-red-500/40"
-              >
-                <Trash2 className="w-4 h-4" aria-hidden="true" />
-              </Button>
-            ) : (
-              <Button variant="outline" size="sm" onClick={onReactivate} disabled={reactivating} aria-label={`Activar a ${staff.name}`} className={glassOutlineButton}>
-                {reactivating ? 'Activando…' : 'Activar'}
-              </Button>
-            )}
-          </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+
+      <div className="relative mt-auto flex items-center gap-1 border-t border-white/10 px-2 py-1.5">
+        <Button variant="ghost" size="sm" onClick={onEdit} aria-label={`Editar a ${staff.name}`} className={actionButton}>
+          <Pencil className="size-4" aria-hidden="true" />
+          Editar
+        </Button>
+        {onCredential && (
+          <Button variant="ghost" size="sm" onClick={onCredential} aria-label={`Credencial de ${staff.name}`} className={actionButton}>
+            <QrCode className="size-4" aria-hidden="true" />
+            Credencial
+          </Button>
+        )}
+        {staff.is_active ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onDeactivate}
+            aria-label={`Desactivar a ${staff.name}`}
+            title="Desactivar"
+            className="ml-auto size-9 text-red-300/80 hover:bg-red-500/15 hover:text-red-200"
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onReactivate}
+            disabled={reactivating}
+            aria-label={`Activar a ${staff.name}`}
+            className="ml-auto h-9 text-gol-300 hover:bg-gol-400/10 hover:text-gol-200"
+          >
+            <RotateCcw className="size-4" aria-hidden="true" />
+            {reactivating ? 'Activando…' : 'Activar'}
+          </Button>
+        )}
+      </div>
+    </article>
   )
 }

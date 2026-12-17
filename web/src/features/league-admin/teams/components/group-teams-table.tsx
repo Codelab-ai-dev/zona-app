@@ -1,6 +1,8 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
+import { cn } from '@/lib/utils'
+
 import type { Team } from '../types'
 
 interface GroupTeamsTableProps {
@@ -26,10 +28,13 @@ const initials = (name: string) =>
 export function GroupTeamsTable({ teams, letters, failed, disabled, onAssign, compact }: GroupTeamsTableProps) {
   const select = (team: Team, className: string) => (
     <Select value={team.group_name ?? ''} onValueChange={(value) => onAssign(team.id, value)} disabled={disabled}>
-      <SelectTrigger className={`border-white/30 bg-white/10 text-white backdrop-blur-md ${className}`} aria-label={`Grupo de ${team.name}`}>
-        <SelectValue placeholder="Seleccionar grupo" />
+      <SelectTrigger
+        className={cn('h-9 border-white/15 bg-white/[0.04] text-sm text-white data-[placeholder]:text-white/45', className)}
+        aria-label={`Grupo de ${team.name}`}
+      >
+        <SelectValue placeholder="Asignar…" />
       </SelectTrigger>
-      <SelectContent className="border-white/20 bg-gray-700/95 backdrop-blur-xl">
+      <SelectContent className="border-white/10 bg-slate-900">
         {letters.map((letter) => (
           <SelectItem key={letter} value={letter} className="text-white">
             Grupo {letter}
@@ -38,42 +43,47 @@ export function GroupTeamsTable({ teams, letters, failed, disabled, onAssign, co
       </SelectContent>
     </Select>
   )
-  const avatar = (team: Team, size: string, text: string) => (
-    <Avatar className={`${size} border border-white/30`}>
-      {team.logo && <AvatarImage src={team.logo} alt={team.name} />}
-      <AvatarFallback className={`bg-blue-500/80 font-bold text-white ${text}`}>{initials(team.name)}</AvatarFallback>
+  const avatar = (team: Team, size: string) => (
+    <Avatar className={cn(size, 'shrink-0 border border-white/15')}>
+      {team.logo && <AvatarImage src={team.logo} alt="" />}
+      <AvatarFallback className="bg-slate-800 text-[10px] font-semibold text-white/80">{initials(team.name)}</AvatarFallback>
     </Avatar>
   )
 
   if (!compact) {
     return (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {teams.map((team) => (
-          <div key={team.id} className={`rounded-lg border p-3 backdrop-blur-md ${failed[team.id] ? 'border-red-400/50 bg-red-500/10' : 'border-white/20 bg-white/10'}`}>
-            <div className="mb-2 flex items-center space-x-3">
-              {avatar(team, 'h-10 w-10', 'text-sm')}
-              <span className="flex-1 font-medium text-white drop-shadow">{team.name}</span>
-            </div>
-            {select(team, 'w-full')}
-          </div>
+          <li
+            key={team.id}
+            className={cn(
+              'flex min-w-0 items-center gap-3 rounded-xl border p-2.5',
+              failed[team.id] ? 'border-red-500/40 bg-red-500/10' : 'border-white/10 bg-slate-900/40',
+            )}
+          >
+            {avatar(team, 'size-9')}
+            <span className="min-w-0 flex-1 truncate text-sm font-medium text-white">{team.name}</span>
+            {select(team, 'w-32 shrink-0')}
+          </li>
         ))}
-      </div>
+      </ul>
     )
   }
   return (
-    <div className="space-y-2">
+    <ul className="space-y-1.5">
       {teams.map((team) => (
-        <div
+        <li
           key={team.id}
-          className={`flex items-center justify-between rounded-lg border p-3 transition-colors backdrop-blur-md hover:bg-white/10 ${failed[team.id] ? 'border-red-400/50 bg-red-500/10' : 'border-white/10 bg-white/5'}`}
+          className={cn(
+            'flex min-w-0 items-center gap-3 rounded-xl border px-2.5 py-2 transition-colors',
+            failed[team.id] ? 'border-red-500/40 bg-red-500/10' : 'border-transparent hover:bg-white/[0.04]',
+          )}
         >
-          <div className="flex items-center space-x-3">
-            {avatar(team, 'h-8 w-8', 'text-xs')}
-            <span className="font-medium text-white drop-shadow">{team.name}</span>
-          </div>
-          {select(team, 'w-32 text-sm')}
-        </div>
+          {avatar(team, 'size-8')}
+          <span className="min-w-0 flex-1 truncate text-sm font-medium text-white">{team.name}</span>
+          {select(team, 'w-28 shrink-0')}
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }

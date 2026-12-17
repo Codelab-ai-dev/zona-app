@@ -1,9 +1,12 @@
-import { Eye, EyeOff, ImageDown, Send, Trash, Trophy } from 'lucide-react'
+import { useId } from 'react'
 
-import { Badge } from '@/components/ui/badge'
+import { Eye, EyeOff, ImageDown, Send, Trash } from 'lucide-react'
+
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 import type { MatchWithRelations } from '../types'
+import { dateRange, isOverdue } from './calendar-dates'
 import { MatchCard } from './match-card'
 
 interface RoundSectionProps {
@@ -25,7 +28,7 @@ interface RoundSectionProps {
   onReopen: (match: MatchWithRelations) => void
 }
 
-/** One round: header with publish/poster actions plus its match rows. */
+/** One round: header with progress, publish/poster actions, then its match rows. */
 export function RoundSection({
   round,
   matches,
@@ -42,40 +45,71 @@ export function RoundSection({
   onStatus,
   onReopen,
 }: RoundSectionProps) {
+  const headingId = useId()
   const isRoundPublished = matches.every((m) => m.is_published)
+  const playable = matches.filter((m) => m.status !== 'cancelled')
+  const played = playable.filter((m) => m.status === 'finished').length
+  const overdue = matches.filter((m) => isOverdue(m)).length
+  const percent = playable.length ? Math.round((played / playable.length) * 100) : 0
+  const range = dateRange(matches)
+  const facts = [range, `${matches.length} ${matches.length === 1 ? 'partido' : 'partidos'}`, `${played} de ${playable.length} jugados`].filter(Boolean)
+
   return (
-    <div
-      className={`rounded-xl border bg-slate-800/50 ${isRoundPublished ? 'border-gol-500/30' : 'border-white/10'}`}
+    <section
+      aria-labelledby={headingId}
+      className={cn(
+        'overflow-hidden rounded-2xl border bg-white/[0.04] backdrop-blur-xl',
+        round !== -1 && isRoundPublished ? 'border-gol-400/25' : 'border-white/10',
+      )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 p-3 md:p-4">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-white md:text-base">
-          <Trophy className="h-4 w-4 text-yellow-400 md:h-5 md:w-5" aria-hidden="true" />
-          {round === -1 ? 'Partidos sin jornada' : `Jornada ${round}`}
-        </h2>
+      <div className="flex flex-col gap-3 border-b border-white/10 p-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <div
+            className={cn(
+              'flex size-11 shrink-0 flex-col items-center justify-center rounded-xl border font-display leading-none',
+              played === playable.length && playable.length > 0
+                ? 'border-gol-400/40 bg-gol-400/15 text-gol-300'
+                : 'border-white/15 bg-white/5 text-white',
+            )}
+            aria-hidden="true"
+          >
+            {round === -1 ? (
+              <span className="text-base">–</span>
+            ) : (
+              <>
+                <span className="text-[9px] uppercase tracking-wider text-white/50">J</span>
+                <span className="text-lg font-bold">{round}</span>
+              </>
+            )}
+          </div>
+          <div className="min-w-0">
+            <h2 id={headingId} className="text-base font-semibold text-white">
+              {round === -1 ? 'Partidos sin jornada' : `Jornada ${round}`}
+            </h2>
+            <p className="text-xs text-white/60">{facts.join(' · ')}</p>
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded bg-slate-700/50 px-2 py-0.5 text-xs text-gray-400">{matches.length} partidos</span>
+          {overdue > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[11px] font-medium text-amber-200">
+              <span className="size-1.5 rounded-full bg-amber-400" aria-hidden="true" />
+              {overdue} sin resultado
+            </span>
+          )}
           {round !== -1 && (
             <>
-              <Badge
-                className={
-                  isRoundPublished
-                    ? 'border-gol-500/30 bg-gol-500/20 text-[10px] text-gol-400'
-                    : 'border-orange-500/30 bg-orange-500/20 text-[10px] text-orange-400'
-                }
-              >
-                {isRoundPublished ? (
-                  <Eye className="mr-1 h-3 w-3" aria-hidden="true" />
-                ) : (
-                  <EyeOff className="mr-1 h-3 w-3" aria-hidden="true" />
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium',
+                  isRoundPublished ? 'border-gol-400/40 bg-gol-400/10 text-gol-300' : 'border-amber-400/40 bg-amber-400/10 text-amber-200',
                 )}
-                {isRoundPublished ? 'Visible' : 'Sin publicar'}
-              </Badge>
-              <Button
-                size="sm"
-                onClick={onPoster}
-                className="h-7 border-white/20 bg-white/10 text-xs text-white hover:bg-white/20"
               >
-                <ImageDown className="mr-1 h-3 w-3" aria-hidden="true" />
+                {isRoundPublished ? <Eye className="size-3" aria-hidden="true" /> : <EyeOff className="size-3" aria-hidden="true" />}
+                {isRoundPublished ? 'Visible' : 'Sin publicar'}
+              </span>
+              <Button size="sm" variant="ghost" onClick={onPoster} className="h-8 border border-white/15 text-xs text-white/80 hover:bg-white/10 hover:text-white">
+                <ImageDown className="mr-1 size-3.5" aria-hidden="true" />
                 Póster de la jornada
               </Button>
               <Button
@@ -84,35 +118,42 @@ export function RoundSection({
                 disabled={publishing || matches.length === 0}
                 className={
                   isRoundPublished
-                    ? 'h-7 border border-orange-500/50 bg-transparent text-xs text-orange-400 hover:bg-orange-500/20'
-                    : 'h-7 border-0 bg-gol-500/80 text-xs text-slate-950 hover:bg-gol-500'
+                    ? 'h-8 border border-white/15 bg-transparent text-xs text-white/80 hover:bg-white/10 hover:text-white'
+                    : 'h-8 bg-gol-400 text-xs font-semibold text-slate-950 hover:bg-gol-300'
                 }
               >
                 {isRoundPublished ? (
                   <>
-                    <EyeOff className="mr-1 h-3 w-3" aria-hidden="true" />
+                    <EyeOff className="mr-1 size-3.5" aria-hidden="true" />
                     Despublicar
                   </>
                 ) : (
                   <>
-                    <Send className="mr-1 h-3 w-3" aria-hidden="true" />
+                    <Send className="mr-1 size-3.5" aria-hidden="true" />
                     Publicar jornada
                   </>
                 )}
               </Button>
               <Button
                 size="sm"
+                variant="ghost"
                 onClick={onDeleteRound}
                 title="Eliminar jornada"
-                className="h-7 border border-red-500/50 bg-transparent text-xs text-red-400 hover:bg-red-500/20"
+                className="size-8 p-0 text-red-300/80 hover:bg-red-500/15 hover:text-red-200"
               >
-                <Trash className="h-3 w-3" aria-hidden="true" />
+                <Trash className="size-3.5" aria-hidden="true" />
                 <span className="sr-only">Eliminar jornada</span>
               </Button>
             </>
           )}
         </div>
       </div>
+
+      {playable.length > 0 && (
+        <div className="h-1 bg-white/5" aria-hidden="true">
+          <div className="h-full bg-gol-400 transition-all" style={{ width: `${percent}%` }} />
+        </div>
+      )}
 
       <ul className="divide-y divide-white/5">
         {matches.map((match) => (
@@ -131,6 +172,6 @@ export function RoundSection({
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   )
 }

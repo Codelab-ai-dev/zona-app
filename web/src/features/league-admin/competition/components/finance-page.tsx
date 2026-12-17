@@ -1,4 +1,4 @@
-import { Plus, Settings } from 'lucide-react'
+import { Info, Plus, Settings } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -15,9 +15,11 @@ import { FinanceOverview } from './finance-overview'
 import { FinanceSkeleton } from './finance-skeleton'
 import { FinanceStats } from './finance-stats'
 import { FinanceTransactions } from './finance-transactions'
+import { financeGhost, financePrimary } from './finance-ui'
 import { NewTransactionDialog } from './new-transaction-dialog'
 
-const tabClass = 'data-[state=active]:bg-white/20 text-white/70 data-[state=active]:text-white'
+const tabClass =
+  'rounded-lg px-4 text-sm text-white/60 hover:text-white data-[state=active]:bg-gol-400 data-[state=active]:font-semibold data-[state=active]:text-slate-950 data-[state=active]:shadow-none'
 
 /** Finance dashboard; a league without the "finance" feature sees the "Módulo no activado" notice instead. */
 export function FinancePage({ leagueId }: { leagueId: string }) {
@@ -48,33 +50,36 @@ function FinanceDashboard({ leagueId }: { leagueId: string }) {
   if (summary.isPending || balances.isPending || recent.isPending) return <FinanceSkeleton />
 
   return (
-    <section aria-labelledby="finance-title" className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <section aria-labelledby="finance-title" className="space-y-6 pb-8">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 id="finance-title" className="text-xl sm:text-2xl font-bold text-white drop-shadow-lg">
+          <h1 id="finance-title" className="text-xl font-bold text-white sm:text-2xl">
             Gestión Financiera
-          </h2>
-          <p className="text-white/80 drop-shadow">Control de cuotas, multas y pagos de la liga</p>
+          </h1>
+          <p className="mt-0.5 text-sm text-white/60">Control de cuotas, multas y pagos de la liga</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setConfiguring(true)} className="backdrop-blur-md bg-white/10 border-white/20 text-white hover:bg-white/20">
-            <Settings className="w-4 h-4 mr-2" aria-hidden="true" />
+          <Button size="sm" onClick={() => setConfiguring(true)} className={`h-9 flex-1 sm:flex-none ${financeGhost}`}>
+            <Settings className="mr-1.5 size-4" aria-hidden="true" />
             Configurar
           </Button>
-          <Button size="sm" onClick={() => setCreating(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-            <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
+          <Button size="sm" onClick={() => setCreating(true)} className={`h-9 flex-1 sm:flex-none ${financePrimary}`}>
+            <Plus className="mr-1.5 size-4" aria-hidden="true" />
             Nuevo Cargo
           </Button>
         </div>
-      </div>
+      </header>
 
       {notConfigured && (
-        <p role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-100/90">
-          Esta liga aún no tiene movimientos ni configuración financiera. Usa <strong>Configurar</strong> para definir cuotas y multas, o crea el primer cargo.
+        <p role="status" className="flex gap-2 rounded-xl border border-amber-400/25 bg-amber-400/10 p-3 text-sm text-amber-100/90">
+          <Info className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden="true" />
+          <span>
+            Esta liga aún no tiene movimientos ni configuración financiera. Usa <strong>Configurar</strong> para definir cuotas y multas, o crea el primer cargo.
+          </span>
         </p>
       )}
       {summaryFailed && (
-        <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">
+        <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-200">
           {summary.error instanceof ApiError ? summary.error.message : 'No se pudo cargar el resumen financiero'}
         </p>
       )}
@@ -82,7 +87,7 @@ function FinanceDashboard({ leagueId }: { leagueId: string }) {
       <FinanceStats summary={summary.data} balances={balances.data?.data ?? []} currency={currency} pendingCount={pendingCount.data ?? 0} />
 
       <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-        <TabsList className="backdrop-blur-md bg-white/10 border border-white/20">
+        <TabsList className="h-10 w-full rounded-xl border border-white/10 bg-white/[0.04] p-1 sm:w-fit sm:self-start">
           <TabsTrigger value="overview" className={tabClass}>Resumen</TabsTrigger>
           <TabsTrigger value="transactions" className={tabClass}>Transacciones</TabsTrigger>
           <TabsTrigger value="balances" className={tabClass}>Equipos</TabsTrigger>

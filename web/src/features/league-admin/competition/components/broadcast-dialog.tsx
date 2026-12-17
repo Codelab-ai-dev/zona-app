@@ -49,14 +49,14 @@ export function BroadcastDialog({ leagueId, onClose }: { leagueId: string; onClo
       <DialogContent className="max-w-[95vw] md:max-w-lg bg-slate-900 border-white/10 max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-base md:text-lg font-bold text-white">Enviar jornada por WhatsApp</DialogTitle>
-          <DialogDescription className="text-gray-400 text-xs md:text-sm">Notifica los partidos de una jornada a todos los enlaces activos</DialogDescription>
+          <DialogDescription className="text-xs text-white/60 md:text-sm">Notifica los partidos de una jornada a todos los enlaces activos</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="space-y-2">
-            <Label htmlFor="broadcast-tournament" className="text-[10px] md:text-xs text-gray-400">Torneo</Label>
+            <Label htmlFor="broadcast-tournament" className="text-xs font-medium text-white/70">Torneo</Label>
             <Select value={tournamentId} onValueChange={setTournamentId} disabled={broadcast.isPending}>
               <SelectTrigger
-                id="broadcast-tournament" className="h-10 bg-slate-800/50 border-white/10 text-white text-sm"
+                id="broadcast-tournament" className="h-10 border-white/15 bg-white/[0.04] text-white focus-visible:border-gol-400/60 focus-visible:ring-gol-400/25 text-sm"
                 aria-invalid={!!errors.tournament_id}
                 aria-describedby={errors.tournament_id ? 'broadcast-tournament-error' : undefined}
               >
@@ -78,9 +78,9 @@ export function BroadcastDialog({ leagueId, onClose }: { leagueId: string; onClo
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="broadcast-round" className="text-[10px] md:text-xs text-gray-400">Jornada</Label>
+            <Label htmlFor="broadcast-round" className="text-xs font-medium text-white/70">Jornada</Label>
             <Input
-              className="h-10 bg-slate-800/50 border-white/10 text-white placeholder:text-gray-500 text-sm"
+              className="h-10 border-white/15 bg-white/[0.04] text-white focus-visible:border-gol-400/60 focus-visible:ring-gol-400/25 placeholder:text-white/35 text-sm"
               id="broadcast-round"
               type="number"
               min="1"
@@ -98,10 +98,10 @@ export function BroadcastDialog({ leagueId, onClose }: { leagueId: string; onClo
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose} disabled={broadcast.isPending}>
+            <Button type="button" variant="ghost" onClick={onClose} disabled={broadcast.isPending} className="text-white/70 hover:bg-white/10 hover:text-white">
               Cancelar
             </Button>
-            <Button type="submit" className="bg-gol-400 hover:bg-gol-300 text-slate-950" disabled={broadcast.isPending}>
+            <Button type="submit" className="bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300" disabled={broadcast.isPending}>
               {broadcast.isPending ? 'Enviando…' : 'Enviar'}
             </Button>
           </DialogFooter>

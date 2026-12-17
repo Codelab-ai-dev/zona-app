@@ -36,7 +36,59 @@ describe('PlayerManagementPage', () => {
     expect(await screen.findByText('Juan Pérez')).toBeInTheDocument()
     expect(screen.getByText('#10')).toBeInTheDocument()
     expect(screen.getByText('Delantero')).toBeInTheDocument()
-    expect(screen.getByText('Activo')).toBeInTheDocument()
+    expect(screen.queryByText('Inactivo')).not.toBeInTheDocument()
+  })
+
+  describe('finding players', () => {
+    const keeper = { ...player, id: 'p-2', name: 'Ángel Ruiz', position: 'Portero', jersey_number: 1 }
+    const defender = { ...player, id: 'p-3', name: 'Luis Gómez', position: 'Lateral Derecho', jersey_number: 4 }
+    const retired = { ...player, id: 'p-4', name: 'Pedro Sosa', position: 'Delantero', jersey_number: 9, is_active: false }
+    const squad = [player, retired, defender, keeper]
+    const names = (scope: HTMLElement) => within(scope).getAllByRole('article').map((a) => a.getAttribute('aria-label'))
+
+    it('groups active players by position, ordered by number, with the inactive ones last', async () => {
+      mockApi({ [PLAYERS]: listBody(squad), [TEAM]: { body: team } })
+      renderPage()
+
+      await screen.findByText('Juan Pérez')
+      const sections = screen.getAllByRole('region').filter((r) => !r.getAttribute('aria-label')?.startsWith('Notifications'))
+      expect(sections.map((s) => s.getAttribute('aria-label'))).toEqual(['Porteros', 'Defensas', 'Delanteros', 'Inactivos'])
+      expect(names(sections[3] as HTMLElement)).toEqual(['Pedro Sosa'])
+      expect(within(sections[3] as HTMLElement).getByText('Inactivo')).toBeInTheDocument()
+      // an inactive player cannot be deactivated again
+      expect(screen.queryByRole('button', { name: 'Desactivar a Pedro Sosa' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Desactivar a Luis Gómez' })).toBeInTheDocument()
+    })
+
+    it('filters by position group and shows how many players each one has', async () => {
+      mockApi({ [PLAYERS]: listBody(squad), [TEAM]: { body: team } })
+      const { user } = renderPage()
+
+      const filters = within(await screen.findByRole('group', { name: 'Filtrar por posición' }))
+      expect(filters.getByRole('button', { name: 'Todos (4)' })).toHaveAttribute('aria-pressed', 'true')
+      await user.click(filters.getByRole('button', { name: 'Defensas (1)' }))
+
+      expect(names(document.body)).toEqual(['Luis Gómez'])
+      await user.click(filters.getByRole('button', { name: 'Inactivos (1)' }))
+      expect(names(document.body)).toEqual(['Pedro Sosa'])
+    })
+
+    it('searches by name ignoring accents, or by jersey number', async () => {
+      mockApi({ [PLAYERS]: listBody(squad), [TEAM]: { body: team } })
+      const { user } = renderPage()
+
+      const search = await screen.findByRole('searchbox', { name: 'Buscar jugador' })
+      await user.type(search, 'angel')
+      expect(names(document.body)).toEqual(['Ángel Ruiz'])
+
+      await user.clear(search)
+      await user.type(search, '#4')
+      expect(names(document.body)).toEqual(['Luis Gómez'])
+
+      await user.clear(search)
+      await user.type(search, 'zzz')
+      expect(screen.getByText('Ningún jugador coincide con la búsqueda')).toBeInTheDocument()
+    })
   })
 
   it('shows the empty state without a dead action button', async () => {

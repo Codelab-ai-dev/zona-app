@@ -61,7 +61,7 @@ export function LoginPage() {
           <Label htmlFor="password" className={authLabelClass}>Contraseña</Label>
           <div className="relative">
             <Input id="password" name="password" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="••••••••" required disabled={submitting} className={`${authInputClass} pr-12`} />
-            <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="absolute right-4 top-1/2 -translate-y-1/2 rounded text-slate-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zona-400">
+            <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'} className="absolute right-4 top-1/2 -translate-y-1/2 rounded text-slate-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gol-400">
               {show ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
             </button>
           </div>

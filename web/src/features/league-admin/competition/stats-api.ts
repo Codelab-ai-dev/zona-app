@@ -101,7 +101,8 @@ export function useClearSuspensions(leagueId: string) {
 export function useLeaguePlayerCount(leagueId: string | undefined) {
   return useQuery({
     queryKey: [...competitionKeys.all, 'playerCount', leagueId ?? ''] as const,
-    queryFn: ({ signal }) => api.get<{ total: number }>(`/leagues/${leagueId}/players/verification/summary`, { signal }),
+    // Mirrors teams.VerificationSummary; only total is guaranteed by older fixtures.
+    queryFn: ({ signal }) => api.get<{ total: number; pending?: number; verified?: number; no_document?: number }>(`/leagues/${leagueId}/players/verification/summary`, { signal }),
     enabled: Boolean(leagueId),
   })
 }
@@ -129,10 +130,36 @@ export function useLeagueMatchCount(tournamentIds: string[]) {
   })
 }
 
+/** Played and total matches of one tournament; shares the cache of useLeagueMatchCount. */
+export function useTournamentProgress(tournamentId: string | undefined) {
+  return useQuery({
+    queryKey: [...competitionKeys.all, 'matchCount', tournamentId ?? ''] as const,
+    queryFn: ({ signal }) => api.list<unknown>(`/tournaments/${tournamentId}/matches`, { limit: 1000 }, { signal }),
+    enabled: Boolean(tournamentId),
+    select: (res) => {
+      const matches = res.data as { status?: string; match_date?: string }[]
+      // Calendar day of today (local), compared with the match's calendar day.
+      const now = new Date()
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+      return {
+        total: matches.filter((m) => m.status !== 'cancelled').length,
+        finished: matches.filter((m) => m.status === 'finished').length,
+        /** Scheduled or in progress, dated before today: a result is probably missing. */
+        overdue: matches.filter((m) => (m.status === 'scheduled' || m.status === 'in_progress') && !!m.match_date && m.match_date.slice(0, 10) < today).length,
+      }
+    },
+  })
+}
+
 export interface UpcomingMatch {
   id: string
   home_team_name: string
   away_team_name: string
+  home_team_logo?: string
+  away_team_logo?: string
   match_date: string
+  match_time?: string
+  round?: number
+  field_number?: number
   status: string
 }

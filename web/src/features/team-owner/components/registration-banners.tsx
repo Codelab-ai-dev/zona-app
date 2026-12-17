@@ -28,23 +28,38 @@ interface LimitBannerProps {
   noun: string
 }
 
-/** "Límite de jugadores / N espacios disponibles" banner. */
+/** Roster capacity: a meter of used vs allowed places, red once the limit is reached. */
 export function LimitBanner({ title, atLimitText, used, max, noun }: LimitBannerProps) {
   const remaining = max - used
   const atLimit = remaining <= 0
+  const pct = Math.min(100, max > 0 ? (used / max) * 100 : 100)
   return (
-    <div className={`border rounded-xl p-4 backdrop-blur-xl shadow-xl ${atLimit ? 'bg-red-500/20 border-red-400/50' : 'bg-blue-500/20 border-blue-400/50'}`}>
-      <div className="flex items-start">
-        <AlertCircle className={`w-5 h-5 mr-3 mt-0.5 ${atLimit ? 'text-red-300' : 'text-blue-300'}`} aria-hidden="true" />
-        <div className="flex-1">
-          <h3 className="font-semibold text-white drop-shadow-lg">{atLimit ? `${title} alcanzado` : title}</h3>
-          <p className="text-sm mt-1 text-white/90 drop-shadow">
-            {atLimit
-              ? atLimitText
-              : `Tienes ${remaining} ${remaining === 1 ? 'espacio disponible' : 'espacios disponibles'} de ${max} ${noun} permitidos.`}
-          </p>
-        </div>
+    <div className={`rounded-xl border p-4 ${atLimit ? 'border-red-400/40 bg-red-500/10' : 'border-white/15 bg-white/5'}`}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+          <AlertCircle className={`size-4 ${atLimit ? 'text-red-300' : 'text-white/60'}`} aria-hidden="true" />
+          {atLimit ? `${title} alcanzado` : title}
+        </h3>
+        <p className="text-sm tabular-nums text-white">
+          <span className="font-bold">{used}</span>
+          <span className="text-white/60"> de {max}</span>
+        </p>
       </div>
+      <div
+        role="meter"
+        aria-label={`${noun} registrados`}
+        aria-valuemin={0}
+        aria-valuemax={max}
+        aria-valuenow={used}
+        className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"
+      >
+        <div className={`h-full rounded-full ${atLimit ? 'bg-red-400' : 'bg-[#62a000]'}`} style={{ width: `${pct}%` }} />
+      </div>
+      <p className="mt-2 text-xs text-white/70">
+        {atLimit
+          ? atLimitText
+          : `Tienes ${remaining} ${remaining === 1 ? 'espacio disponible' : 'espacios disponibles'} de ${max} ${noun} permitidos.`}
+      </p>
     </div>
   )
 }

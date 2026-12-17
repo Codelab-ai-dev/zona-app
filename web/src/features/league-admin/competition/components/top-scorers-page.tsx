@@ -1,13 +1,12 @@
-import { Loader2, Plus, Target, Trophy } from 'lucide-react'
+import { Loader2, Pencil, Plus, ShieldAlert, Target, Trophy } from 'lucide-react'
 import { useState } from 'react'
 
 import { ErrorState } from '@/components/states'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { cn } from '@/lib/utils'
 
 import { useDiscipline, useManualStats, useTopScorers, useTournaments, type ManualStats } from '../api'
 import type { PlayerStats } from '../types'
@@ -19,17 +18,15 @@ import { ScorersPodium } from './scorers-podium'
 
 type ViewMode = 'scorers' | 'discipline'
 
-const glass = 'backdrop-blur-xl bg-white/10 border-white/20'
-const selectClass = 'h-9 bg-slate-800/50 border-white/10 text-white text-sm'
+const panel = 'rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl'
+const th = 'h-10 px-2 text-[11px] font-medium uppercase tracking-wide text-white/50'
 
-function PositionBadge({ position }: { position: number }) {
-  if (position === 1) return <Badge className="bg-yellow-500 hover:bg-yellow-600 text-white">🥇 1°</Badge>
-  if (position === 2) return <Badge className="bg-gray-400 hover:bg-gray-500 text-white">🥈 2°</Badge>
-  if (position === 3) return <Badge className="bg-orange-600 hover:bg-orange-700 text-white">🥉 3°</Badge>
+function Loading({ label }: { label: string }) {
   return (
-    <Badge variant="outline" className="font-bold text-white border-white/30">
-      {position}°
-    </Badge>
+    <div role="status" className={`${panel} flex items-center justify-center py-12`}>
+      <Loader2 className="mr-2 size-6 animate-spin text-gol-400" aria-hidden="true" />
+      <span className="text-sm text-white/60">{label}</span>
+    </div>
   )
 }
 
@@ -46,174 +43,199 @@ export function TopScorersPage({ leagueId }: { leagueId: string }) {
   const manual = useManualStats(selectedTournament || undefined)
   const discipline = useDiscipline(viewMode === 'discipline' ? selectedTournament || undefined : undefined)
 
-  if (tournaments.isPending) {
-    return (
-      <div role="status" className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin mr-3 text-white" aria-hidden="true" />
-        <span className="text-base sm:text-lg text-white drop-shadow">Cargando goleadores...</span>
-      </div>
-    )
-  }
+  if (tournaments.isPending) return <Loading label="Cargando goleadores..." />
   if (tournaments.isError) return <ErrorState error={tournaments.error} onRetry={() => void tournaments.refetch()} />
 
   const title = viewMode === 'scorers' ? 'Tabla de Goleadores' : 'Disciplina'
   const query = viewMode === 'scorers' ? scorers : discipline
   const rows = query.data?.data ?? []
+  const topGoals = Math.max(1, ...rows.map((r) => r.goals))
 
   return (
-    <section aria-labelledby="top-scorers-title" className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 id="top-scorers-title" className="text-xl sm:text-2xl font-bold text-white drop-shadow-lg">
+    <section aria-labelledby="top-scorers-title" className="space-y-6 pb-8">
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <h1 id="top-scorers-title" className="text-xl font-bold text-white sm:text-2xl">
             {title}
-          </h2>
-          <p className="text-white/80 drop-shadow">
+          </h1>
+          <p className="mt-0.5 text-sm text-white/60">
             {viewMode === 'scorers' ? 'Ranking de goleadores de la liga' : 'Tarjetas amarillas y rojas de los jugadores'}
           </p>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div role="group" aria-label="Vista" className="inline-flex rounded-xl border border-white/10 bg-white/5 p-1">
+            {([
+              ['scorers', 'Goleadores', Target],
+              ['discipline', 'Disciplina', ShieldAlert],
+            ] as const).map(([mode, label, Icon]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={viewMode === mode}
+                onClick={() => setViewMode(mode)}
+                className={cn(
+                  'inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gol-400',
+                  viewMode === mode ? 'bg-gol-400 font-semibold text-slate-950' : 'text-white/70 hover:text-white',
+                )}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
           {list.length > 0 && (
-            <div>
-              <Label htmlFor="tournament-select" className="text-gray-400 text-xs mb-1.5 block">
+            <>
+              <Label htmlFor="tournament-select" className="sr-only">
                 Seleccionar Torneo
               </Label>
               <Select value={selectedTournament} onValueChange={setChosen}>
-                <SelectTrigger id="tournament-select" className={`w-full sm:w-56 ${selectClass}`}>
+                <SelectTrigger id="tournament-select" className="h-10 w-full border-white/15 bg-white/5 text-white sm:w-60">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {list.map((tournament) => (
                     <SelectItem key={tournament.id} value={tournament.id}>
+                      <Trophy className={cn('size-4', tournament.is_active ? 'text-gol-400' : 'text-white/40')} aria-hidden="true" />
                       {tournament.name} {tournament.is_active && '(Activo)'}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </>
           )}
-          <div>
-            <Label htmlFor="view-select" className="text-gray-400 text-xs mb-1.5 block">
-              Vista
-            </Label>
-            <Select value={viewMode} onValueChange={(value: ViewMode) => setViewMode(value)}>
-              <SelectTrigger id="view-select" className={`w-full sm:w-40 ${selectClass}`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="scorers">Goleadores</SelectItem>
-                <SelectItem value="discipline">Disciplina</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
           {viewMode === 'scorers' && selectedTournament && (
-            <Button
-              onClick={() => setDialog({})}
-              className="sm:self-end h-9 backdrop-blur-md bg-gol-500/80 hover:bg-gol-500/90 text-slate-950 border-0"
-            >
-              <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
+            <Button onClick={() => setDialog({})} className="h-10 bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300">
+              <Plus className="mr-2 size-4" aria-hidden="true" />
               Agregar Goles
             </Button>
           )}
         </div>
-      </div>
+      </header>
 
       {!selectedTournament ? (
-        <div className="text-center py-12">
-          <Target className="w-12 h-12 mx-auto text-white/50 mb-4" aria-hidden="true" />
-          <p className="text-white/80 drop-shadow">Sin torneos</p>
-          <p className="text-sm text-white/70">Crea un torneo para ver estadísticas</p>
+        <div className={`${panel} py-12 text-center`}>
+          <Target className="mx-auto mb-3 size-10 text-white/30" aria-hidden="true" />
+          <p className="text-sm font-medium text-white">Sin torneos</p>
+          <p className="mt-1 text-sm text-white/60">Crea un torneo para ver estadísticas</p>
         </div>
       ) : query.isPending ? (
-        <div role="status" className="flex items-center justify-center py-12">
-          <Loader2 className="w-8 h-8 animate-spin mr-3 text-white" aria-hidden="true" />
-          <span className="text-base sm:text-lg text-white drop-shadow">
-            {viewMode === 'scorers' ? 'Cargando goleadores...' : 'Cargando datos disciplinarios...'}
-          </span>
-        </div>
+        <Loading label={viewMode === 'scorers' ? 'Cargando goleadores...' : 'Cargando datos disciplinarios...'} />
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : rows.length === 0 ? (
-        <Card className={glass}>
-          <CardContent className="text-center py-12">
-            <Target className="w-12 h-12 sm:w-16 sm:h-16 mx-auto text-white/50 mb-4" aria-hidden="true" />
-            {viewMode === 'discipline' ? (
-              <>
-                <h3 className="text-base sm:text-lg font-medium text-white drop-shadow-lg mb-2">No hay registros disciplinarios</h3>
-                <p className="text-white/80 drop-shadow">No se han registrado tarjetas en partidos de este torneo.</p>
-              </>
-            ) : (
-              <p className="text-white/80 drop-shadow">No hay goles registrados en este torneo todavía</p>
-            )}
-          </CardContent>
-        </Card>
+        <div className={`${panel} py-12 text-center`}>
+          {viewMode === 'discipline' ? (
+            <ShieldAlert className="mx-auto mb-3 size-10 text-white/30" aria-hidden="true" />
+          ) : (
+            <Target className="mx-auto mb-3 size-10 text-white/30" aria-hidden="true" />
+          )}
+          {viewMode === 'discipline' ? (
+            <>
+              <h3 className="mb-1 text-sm font-medium text-white">No hay registros disciplinarios</h3>
+              <p className="text-sm text-white/60">No se han registrado tarjetas en partidos de este torneo.</p>
+            </>
+          ) : (
+            <p className="text-sm text-white/60">No hay goles registrados en este torneo todavía</p>
+          )}
+        </div>
       ) : viewMode === 'discipline' ? (
         <DisciplineTable leagueId={leagueId} rows={rows} />
       ) : (
         <>
-          <Card className={glass}>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-white drop-shadow-lg">
-                <Trophy className="w-5 h-5 text-yellow-300" aria-hidden="true" />
+          {rows.length >= 3 && <ScorersPodium scorers={rows} />}
+          <div className={`${panel} overflow-hidden`}>
+            <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-white">
+                <Trophy className="size-4 text-gol-400" aria-hidden="true" />
                 Top Goleadores
-              </CardTitle>
-              <CardDescription className="text-white/80 drop-shadow">{rows.length} jugadores con goles</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="border-white/20 hover:bg-white/5">
-                      <TableHead className="w-20 text-white/90">Posición</TableHead>
-                      <TableHead className="text-white/90">Jugador</TableHead>
-                      <TableHead className="text-center text-white/90">Dorsal</TableHead>
-                      <TableHead className="text-white/90">Equipo</TableHead>
-                      <TableHead className="text-center text-white/90">Partidos</TableHead>
-                      <TableHead className="text-center text-white/90">Goles</TableHead>
-                      <TableHead className="text-center text-white/90">Asistencias</TableHead>
-                      <TableHead className="text-center text-white/90">Promedio</TableHead>
-                      <TableHead className="text-center text-white/90">Acciones</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map((scorer, index) => (
-                      <TableRow key={scorer.player_id} className={`border-white/20 ${index < 3 ? 'bg-yellow-500/10' : 'hover:bg-white/5'}`}>
-                        <TableCell>
-                          <PositionBadge position={index + 1} />
+              </h2>
+              <span className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/70">{rows.length} jugadores con goles</span>
+            </div>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-b border-white/10 hover:bg-transparent">
+                    <TableHead className={cn(th, 'w-12 text-center')}>
+                      <abbr title="Posición" className="no-underline">#</abbr>
+                    </TableHead>
+                    <TableHead className={th}>Jugador</TableHead>
+                    <TableHead className={cn(th, 'hidden md:table-cell')}>Equipo</TableHead>
+                    <TableHead className={cn(th, 'hidden text-center sm:table-cell')}>
+                      <abbr title="Partidos" className="no-underline">PJ</abbr>
+                    </TableHead>
+                    <TableHead className={cn(th, 'w-40 text-gol-300')}>Goles</TableHead>
+                    <TableHead className={cn(th, 'hidden text-center sm:table-cell')}>
+                      <abbr title="Asistencias" className="no-underline">Asist.</abbr>
+                    </TableHead>
+                    <TableHead className={cn(th, 'hidden text-center md:table-cell')}>
+                      <abbr title="Goles por partido" className="no-underline">Prom.</abbr>
+                    </TableHead>
+                    <TableHead className={cn(th, 'w-12')}>
+                      <span className="sr-only">Acciones</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((scorer, index) => {
+                    const position = index + 1
+                    return (
+                      <TableRow key={scorer.player_id} className="border-b border-white/5 hover:bg-white/[0.03]">
+                        <TableCell className="px-2 text-center">
+                          <span
+                            className={cn(
+                              'inline-flex size-7 items-center justify-center rounded-full text-xs font-bold tabular-nums',
+                              position === 1 ? 'bg-gol-400 text-slate-950' : position <= 3 ? 'border border-gol-400/40 text-gol-300' : 'text-white/70',
+                            )}
+                          >
+                            {position}
+                          </span>
                         </TableCell>
-                        <TableCell className="font-semibold text-white drop-shadow">{scorer.player_name}</TableCell>
-                        <TableCell className="text-center">
-                          <Badge className="font-bold backdrop-blur-md bg-white/10 text-white border-white/30">#{scorer.jersey_number}</Badge>
+                        <TableCell className="px-2">
+                          <div className="flex items-center gap-2.5">
+                            <span className="inline-flex h-7 min-w-9 shrink-0 items-center justify-center rounded-md border border-white/15 bg-white/5 px-1.5 font-display text-xs font-bold text-white/80">
+                              #{scorer.jersey_number}
+                            </span>
+                            <div className="min-w-0">
+                              <span className="block truncate text-sm font-semibold text-white">{scorer.player_name}</span>
+                              <span className="block truncate text-xs text-white/50 md:hidden" aria-hidden="true">
+                                {scorer.team_name}
+                              </span>
+                            </div>
+                          </div>
                         </TableCell>
-                        <TableCell className="text-white/80 drop-shadow">{scorer.team_name}</TableCell>
-                        <TableCell className="text-center text-white/70">{scorer.matches_played}</TableCell>
-                        <TableCell className="text-center">
-                          <Badge className="backdrop-blur-md bg-gol-500/80 hover:bg-gol-500/90 text-slate-950 border-0">⚽ {scorer.goals}</Badge>
+                        <TableCell className="hidden px-2 text-sm text-white/70 md:table-cell">{scorer.team_name}</TableCell>
+                        <TableCell className="hidden px-2 text-center text-sm tabular-nums text-white/70 sm:table-cell">{scorer.matches_played}</TableCell>
+                        <TableCell className="px-2">
+                          <div className="flex items-center gap-2">
+                            <span className="w-6 text-right font-display text-lg font-bold tabular-nums text-white">{scorer.goals}</span>
+                            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                              <span className="block h-full rounded-full bg-gol-400" style={{ width: `${(scorer.goals / topGoals) * 100}%` }} />
+                            </span>
+                          </div>
                         </TableCell>
-                        <TableCell className="text-center">
-                          <Badge className="backdrop-blur-md bg-blue-500/80 text-white border-0">{scorer.assists}</Badge>
-                        </TableCell>
-                        <TableCell className="text-center text-sm text-white/70">
+                        <TableCell className="hidden px-2 text-center text-sm tabular-nums text-white/70 sm:table-cell">{scorer.assists}</TableCell>
+                        <TableCell className="hidden px-2 text-center text-sm tabular-nums text-white/60 md:table-cell">
                           {scorer.matches_played > 0 ? (scorer.goals / scorer.matches_played).toFixed(2) : '0.00'}
                         </TableCell>
-                        <TableCell className="text-center">
+                        <TableCell className="px-2 text-center">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => setEditingScorer(scorer)}
                             aria-label={`Editar estadísticas de ${scorer.player_name}`}
-                            className="text-white/70 hover:text-white hover:bg-white/10"
+                            title="Editar"
+                            className="size-8 p-0 text-white/60 hover:bg-white/10 hover:text-white"
                           >
-                            Editar
+                            <Pencil className="size-4" aria-hidden="true" />
                           </Button>
                         </TableCell>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
-          {rows.length >= 3 && <ScorersPodium scorers={rows} />}
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
         </>
       )}
 

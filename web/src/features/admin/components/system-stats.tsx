@@ -1,102 +1,179 @@
-import { Shield, Target, Trophy, Users } from 'lucide-react'
-import { LoadingState, EmptyState } from '@/components/states'
+import { AlertTriangle, ArrowRight, CheckCircle2, Shield, Target, Trophy, UserCog, Users, type LucideIcon } from 'lucide-react'
+import { Link } from 'react-router'
+
+import { EmptyState, LoadingState } from '@/components/states'
+import { cn } from '@/lib/utils'
+
 import { useAdminLeagues, useSystemStats } from '../api'
+import type { Count, League } from '../types'
+import { PageHeader, StatusPill, formatDay, initials, panel } from './admin-ui'
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/** Share of active records as a thin meter; the numbers beside it carry the value. */
+function Meter({ count }: { count: Count }) {
+  const pct = count.total > 0 ? Math.round((count.active / count.total) * 100) : 0
+  return (
+    <div className="h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+      <div className="h-full rounded-full bg-gol-400" style={{ width: `${pct}%` }} />
+    </div>
+  )
+}
+
+function KpiTile({ title, count, icon: Icon, inactiveWord }: { title: string; count: Count; icon: LucideIcon; inactiveWord: string }) {
+  const inactive = count.total - count.active
+  return (
+    <section aria-label={title} className={cn(panel, 'p-4 sm:p-5')}>
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm text-white/70">{title}</h3>
+        <span className="flex size-8 items-center justify-center rounded-lg bg-gol-400/10 text-gol-300">
+          <Icon className="size-4" aria-hidden="true" />
+        </span>
+      </div>
+      <p className="mt-3 flex items-baseline gap-1">
+        <span className="font-display text-3xl font-extrabold tabular-nums text-white sm:text-4xl">{count.active}</span>
+        <span className="text-sm tabular-nums text-white/50">/{count.total}</span>
+      </p>
+      <div className="mt-3 space-y-1.5">
+        <Meter count={count} />
+        <p className="text-xs text-white/60">{inactive === 0 ? 'Todos activos' : `${inactive} ${inactiveWord}`}</p>
+      </div>
+    </section>
+  )
+}
+
+function LeagueRow({ league }: { league: League }) {
+  return (
+    <li className="flex items-center gap-3 py-3">
+      {league.logo ? (
+        <img src={league.logo} alt="" className="size-10 shrink-0 rounded-lg bg-white/5 object-contain" />
+      ) : (
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gol-400/10 text-sm font-bold text-gol-300" aria-hidden="true">
+          {initials(league.name)}
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-white">{league.name}</p>
+        <p className="truncate text-xs text-white/50">
+          /{league.slug} · Creada el {formatDay(league.created_at)}
+        </p>
+      </div>
+      <span className="hidden text-xs text-white/60 sm:inline">{league.product_mode === 'full' ? 'Completo' : 'Web'}</span>
+      <StatusPill active={league.is_active} feminine />
+    </li>
+  )
+}
 
 /** System-wide statistics from GET /admin/stats (counted server-side). */
 export function SystemStats() {
   const stats = useSystemStats()
   const leagues = useAdminLeagues({ limit: 100 })
 
-  const recentLeagues = [...(leagues.data?.data ?? [])]
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
-    .slice(0, 5)
+  const recentLeagues = [...(leagues.data?.data ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5)
 
   if (stats.isPending) return <LoadingState label="Cargando estadísticas…" />
 
   if (stats.isError) {
-    return (
-      <EmptyState
-        title="No se pudieron cargar las estadísticas"
-        description="Intenta nuevamente para ver los datos del sistema."
-      />
-    )
+    return <EmptyState title="No se pudieron cargar las estadísticas" description="Intenta nuevamente para ver los datos del sistema." />
   }
 
   const data = stats.data
-  const tiles = [
-    { title: 'Ligas', count: data.leagues, icon: Trophy, color: 'text-gol-400', bgColor: 'bg-gol-500/10', borderColor: 'border-gol-500/20' },
-    { title: 'Torneos', count: data.tournaments, icon: Target, color: 'text-blue-400', bgColor: 'bg-blue-500/10', borderColor: 'border-blue-500/20' },
-    { title: 'Equipos', count: data.teams, icon: Shield, color: 'text-purple-400', bgColor: 'bg-purple-500/10', borderColor: 'border-purple-500/20' },
-    { title: 'Jugadores', count: data.players, icon: Users, color: 'text-orange-400', bgColor: 'bg-orange-500/10', borderColor: 'border-orange-500/20' },
-  ]
+  const inactiveLeagues = data.leagues.total - data.leagues.active
+  const inactiveUsers = data.users.total - data.users.active
+  const attention = [
+    inactiveLeagues > 0 && { text: `${plural(inactiveLeagues, 'liga inactiva', 'ligas inactivas')}: no aparecen en el portal público.`, to: '/admin/ligas', cta: 'Revisar ligas' },
+    inactiveUsers > 0 && { text: `${plural(inactiveUsers, 'usuario inactivo', 'usuarios inactivos')}: no pueden entrar al sistema.`, to: '/admin/usuarios', cta: 'Revisar usuarios' },
+  ].filter((a): a is { text: string; to: string; cta: string } => !!a)
 
   return (
-    <div className="space-y-4 md:space-y-6">
-      <div>
-        <h2 className="text-lg md:text-xl font-bold text-white">Estadísticas del Sistema</h2>
-        <p className="text-gray-500 text-sm">Resumen general de todas las ligas</p>
+    <div className="space-y-6">
+      <PageHeader title="Estadísticas del Sistema" subtitle="Resumen general de todas las ligas de Zona Gol" />
+
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <KpiTile title="Ligas" count={data.leagues} icon={Trophy} inactiveWord="inactivas" />
+        <KpiTile title="Torneos" count={data.tournaments} icon={Target} inactiveWord="inactivos" />
+        <KpiTile title="Equipos" count={data.teams} icon={Shield} inactiveWord="inactivos" />
+        <KpiTile title="Jugadores" count={data.players} icon={Users} inactiveWord="inactivos" />
       </div>
 
-      <div className="grid gap-3 md:gap-4 grid-cols-2 lg:grid-cols-4">
-        {tiles.map(({ title, count, icon: Icon, color, bgColor, borderColor }) => (
-          <div key={title} className={`rounded-xl ${bgColor} border ${borderColor} p-3 md:p-4 transition-all`}>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs md:text-sm text-gray-400">{title}</span>
-              <div className="p-1.5 md:p-2 rounded-lg bg-slate-800/50">
-                <Icon className={`w-3 h-3 md:w-4 md:h-4 ${color}`} aria-hidden="true" />
-              </div>
-            </div>
-            <div className="flex items-baseline gap-1">
-              <span className={`text-xl md:text-2xl font-bold ${color}`}>{count.active}</span>
-              <span className="text-xs md:text-sm text-gray-500">/{count.total}</span>
-            </div>
-            <p className="text-[10px] md:text-xs text-gray-500 mt-1">
-              {count.active === count.total ? 'Todos activos' : `${count.total - count.active} inactivos`}
-            </p>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <section aria-labelledby="admin-users-title" className={cn(panel, 'p-4 sm:p-5')}>
+          <div className="flex items-center justify-between">
+            <h3 id="admin-users-title" className="flex items-center gap-2 text-base font-semibold text-white">
+              <UserCog className="size-4 text-gol-300" aria-hidden="true" />
+              Usuarios
+            </h3>
+            <Link to="/admin/usuarios" className="text-xs text-gol-300 hover:text-gol-200">
+              Gestionar
+            </Link>
           </div>
-        ))}
-      </div>
-
-      <dl className="grid grid-cols-3 gap-3 text-center">
-        {[
-          ['Usuarios', `${data.users.active}/${data.users.total}`],
-          ['Administradores de liga', String(data.league_admins)],
-          ['Propietarios de equipo', String(data.team_owners)],
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-xl bg-slate-800/50 border border-white/10 p-3">
-            <dd className="text-lg font-bold text-white">{value}</dd>
-            <dt className="text-[10px] md:text-xs text-gray-500">{label}</dt>
+          <dl className="mt-4">
+            <div>
+              <dt className="text-xs text-white/60">Activos / total</dt>
+              <dd className="mt-1 font-display text-3xl font-extrabold tabular-nums text-white">{`${data.users.active}/${data.users.total}`}</dd>
+            </div>
+          </dl>
+          <div className="mt-2">
+            <Meter count={data.users} />
           </div>
-        ))}
-      </dl>
+          <dl className="mt-4 grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+              <dd className="text-xl font-bold tabular-nums text-white">{data.league_admins}</dd>
+              <dt className="text-[11px] text-white/60">Administradores de liga</dt>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+              <dd className="text-xl font-bold tabular-nums text-white">{data.team_owners}</dd>
+              <dt className="text-[11px] text-white/60">Propietarios de equipo</dt>
+            </div>
+          </dl>
+        </section>
 
-      <div className="rounded-xl bg-slate-800/50 border border-white/10 p-4">
-        <h3 className="text-sm md:text-base font-semibold text-white mb-3">Ligas Recientes</h3>
-        <div className="space-y-2">
+        <section aria-labelledby="admin-recent-title" className={cn(panel, 'p-4 sm:p-5 lg:col-span-2')}>
+          <div className="flex items-center justify-between">
+            <h3 id="admin-recent-title" className="text-base font-semibold text-white">
+              Ligas Recientes
+            </h3>
+            <Link to="/admin/ligas" className="inline-flex items-center gap-1 text-xs text-gol-300 hover:text-gol-200">
+              Ver todas <ArrowRight className="size-3" aria-hidden="true" />
+            </Link>
+          </div>
           {recentLeagues.length > 0 ? (
-            recentLeagues.map((league) => (
-              <div
-                key={league.id}
-                className="flex items-center justify-between p-2 md:p-3 rounded-lg bg-slate-700/30 border border-white/5"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-white text-xs md:text-sm truncate">{league.name}</p>
-                  <p className="text-[10px] md:text-xs text-gray-500 truncate">/{league.slug}</p>
-                </div>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] md:text-xs flex-shrink-0 ml-2 ${
-                    league.is_active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-gray-500/20 text-gray-400'
-                  }`}
-                >
-                  {league.is_active ? 'Activa' : 'Inactiva'}
-                </span>
-              </div>
-            ))
+            <ul className="mt-2 divide-y divide-white/10">
+              {recentLeagues.map((league) => (
+                <LeagueRow key={league.id} league={league} />
+              ))}
+            </ul>
           ) : (
-            <p className="text-xs md:text-sm text-gray-500 py-4 text-center">No hay ligas registradas</p>
+            <p className="py-8 text-center text-sm text-white/50">No hay ligas registradas</p>
           )}
-        </div>
+        </section>
       </div>
+
+      <section aria-labelledby="admin-attention-title" className={cn(panel, 'p-4 sm:p-5')}>
+        <h3 id="admin-attention-title" className="text-base font-semibold text-white">
+          Pendientes
+        </h3>
+        {attention.length === 0 ? (
+          <p className="mt-3 flex items-center gap-2 text-sm text-white/70">
+            <CheckCircle2 className="size-4 text-gol-300" aria-hidden="true" />
+            Todo en orden: todas las ligas y usuarios están activos.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {attention.map((a) => (
+              <li key={a.to} className="flex flex-col gap-2 rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <span className="flex items-center gap-2 text-sm text-white/80">
+                  <AlertTriangle className="size-4 shrink-0 text-amber-300" aria-hidden="true" />
+                  {a.text}
+                </span>
+                <Link to={a.to} className="text-xs font-medium text-amber-200 hover:text-amber-100">
+                  {a.cta}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   )
 }
