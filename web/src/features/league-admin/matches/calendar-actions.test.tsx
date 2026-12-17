@@ -70,7 +70,7 @@ describe('delete round', () => {
     return { fetchMock, ...renderWithProviders(<CalendarPage leagueId="league-1" />) }
   }
   const openRound1 = async (user: ReturnType<typeof renderWithProviders>['user']) => {
-    const round1 = (await screen.findByRole('heading', { name: 'Jornada 1' })).parentElement!.parentElement!
+    const round1 = await screen.findByRole('region', { name: 'Jornada 1' })
     await user.click(within(round1).getByRole('button', { name: 'Eliminar jornada' }))
     return screen.findByRole('alertdialog')
   }

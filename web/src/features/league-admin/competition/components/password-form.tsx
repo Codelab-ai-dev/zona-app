@@ -20,7 +20,8 @@ export const passwordRequirements: { label: string; test: (password: string) => 
   { label: 'Al menos un carácter especial', test: (p) => /[!@#$%^&*(),.?":{}|<>]/.test(p) },
 ]
 
-const inputClass = 'pr-10 backdrop-blur-md bg-white/10 border-white/30 text-white placeholder:text-white/50 rounded-lg'
+const inputClass =
+  'h-10 rounded-lg border-white/15 bg-white/[0.04] pr-10 text-white placeholder:text-white/35 focus-visible:border-gol-400/60 focus-visible:ring-gol-400/25 md:h-10 md:text-sm'
 
 function PasswordField({
   id,
@@ -39,8 +40,8 @@ function PasswordField({
 }) {
   const [shown, setShown] = useState(false)
   return (
-    <div>
-      <Label htmlFor={id} className="text-white/90 drop-shadow">{label}</Label>
+    <div className="space-y-1.5">
+      <Label htmlFor={id} className="text-xs font-medium text-white/70">{label}</Label>
       <div className="relative">
         <Input
           id={id}
@@ -55,7 +56,8 @@ function PasswordField({
           type="button"
           size="sm"
           aria-label={shown ? `Ocultar ${label.toLowerCase()}` : `Mostrar ${label.toLowerCase()}`}
-          className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-white/10 text-white"
+          variant="ghost"
+          className="absolute right-1 top-1 h-8 w-8 p-0 text-white/50 hover:bg-white/10 hover:text-white"
           onClick={() => setShown(!shown)}
         >
           {shown ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
@@ -115,41 +117,48 @@ export function PasswordForm() {
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       {message && (
         <Alert
-          className={`backdrop-blur-xl shadow-xl ${message.type === 'success' ? 'border-emerald-300/30 bg-emerald-500/20' : 'border-red-300/30 bg-red-500/20'}`}
+          className={message.type === 'success' ? 'border-gol-400/30 bg-gol-400/10' : 'border-red-500/30 bg-red-500/10'}
         >
-          <AlertDescription className="text-white drop-shadow">{message.text}</AlertDescription>
+          <AlertDescription className={message.type === 'success' ? 'text-gol-200' : 'text-red-200'}>{message.text}</AlertDescription>
         </Alert>
       )}
       <PasswordField id="current-password" label="Contraseña Actual" placeholder="Ingresa tu contraseña actual" value={current} onChange={setCurrent} autoComplete="current-password" />
       <div>
         <PasswordField id="new-password" label="Nueva Contraseña" placeholder="Ingresa tu nueva contraseña" value={next} onChange={setNext} autoComplete="new-password" />
         {next && (
-          <div className="mt-2 space-y-1">
-            <p className="text-sm font-medium text-white/90 drop-shadow">Requisitos de contraseña:</p>
-            {passwordRequirements.map((req) => {
-              const passed = req.test(next)
-              return (
-                <div key={req.label} className="flex items-center text-sm">
-                  {passed ? <CheckCircle className="w-4 h-4 text-emerald-300 mr-2" aria-hidden="true" /> : <X className="w-4 h-4 text-red-300 mr-2" aria-hidden="true" />}
-                  <span className={passed ? 'text-emerald-300 drop-shadow' : 'text-red-300 drop-shadow'}>{req.label}</span>
-                </div>
-              )
-            })}
+          <div className="mt-2 rounded-lg border border-white/10 bg-white/[0.02] p-3">
+            <p className="text-xs font-medium text-white/70">Requisitos de contraseña:</p>
+            <ul className="mt-2 space-y-1">
+              {passwordRequirements.map((req) => {
+                const passed = req.test(next)
+                return (
+                  <li key={req.label} className="flex items-center gap-2 text-xs">
+                    {passed ? (
+                      <CheckCircle className="size-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
+                    ) : (
+                      <X className="size-3.5 shrink-0 text-red-300" aria-hidden="true" />
+                    )}
+                    <span className={passed ? 'text-emerald-300' : 'text-red-300'}>{req.label}</span>
+                    <span className="sr-only">{passed ? '(cumplido)' : '(pendiente)'}</span>
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         )}
       </div>
       <div>
         <PasswordField id="confirm-password" label="Confirmar Nueva Contraseña" placeholder="Confirma tu nueva contraseña" value={confirm} onChange={setConfirm} autoComplete="new-password" />
-        {confirm && next !== confirm && <p className="text-sm text-red-300 mt-1 drop-shadow">Las contraseñas no coinciden</p>}
+        {confirm && next !== confirm && <p className="mt-1 text-xs text-red-300">Las contraseñas no coinciden</p>}
       </div>
       <Button
         type="submit"
         disabled={change.isPending || !canSubmit}
-        className="w-full backdrop-blur-md bg-gol-500/80 hover:bg-gol-500/90 text-slate-950 border-0 shadow-lg"
+        className="h-10 w-full bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300"
       >
         {change.isPending ? (
           <>
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
+            <Loader2 className="mr-2 size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             Cambiando Contraseña…
           </>
         ) : (

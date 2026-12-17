@@ -16,8 +16,8 @@ describe('CalendarPage', () => {
     mockApi(baseHandlers([match1, match2, match3]))
     renderWithProviders(<CalendarPage leagueId="league-1" />)
 
-    const round1 = (await screen.findByRole('heading', { name: 'Jornada 1' })).parentElement!.parentElement!
-    const round2 = screen.getByRole('heading', { name: 'Jornada 2' }).parentElement!.parentElement!
+    const round1 = await screen.findByRole('region', { name: 'Jornada 1' })
+    const round2 = screen.getByRole('region', { name: 'Jornada 2' })
 
     for (const name of ['Tigres FC', 'Leones United', 'Águilas SC', 'Pumas CD']) {
       expect(within(round1).getByText(name)).toBeInTheDocument()
@@ -26,6 +26,27 @@ describe('CalendarPage', () => {
     expect(within(round2).getAllByRole('listitem')).toHaveLength(1)
     expect(within(round2).getByText('Leones United')).toBeInTheDocument()
     expect(within(round2).getByText('Águilas SC')).toBeInTheDocument()
+  })
+
+  it('summarizes progress and flags past matches still without a result', async () => {
+    const future = new Date(Date.now() + 7 * 86_400_000).toISOString()
+    const finished = { ...match3, id: 'match-9', round: 2, status: 'finished' as const, home_score: 2, away_score: 1 }
+    const upcoming = { ...match3, match_date: future }
+    mockApi(baseHandlers([match1, match2, finished, upcoming]))
+    renderWithProviders(<CalendarPage leagueId="league-1" />)
+
+    const round1 = await screen.findByRole('region', { name: 'Jornada 1' })
+    expect(within(round1).getAllByText('Falta resultado')).toHaveLength(2)
+    expect(within(round1).getByText('2 sin resultado')).toBeInTheDocument()
+    expect(within(round1).getByText(/0 de 2 jugados/)).toBeInTheDocument()
+
+    const round2 = screen.getByRole('region', { name: 'Jornada 2' })
+    expect(within(round2).getByText('2 - 1')).toBeInTheDocument()
+    expect(within(round2).getByText('Programado')).toBeInTheDocument()
+    expect(within(round2).getByText(/1 de 2 jugados/)).toBeInTheDocument()
+
+    expect(screen.getByText('Falta resultado', { selector: 'dt' }).nextElementSibling).toHaveTextContent('2')
+    expect(screen.getByText('Jugados', { selector: 'dt' }).nextElementSibling).toHaveTextContent('1 de 4 partidos')
   })
 
   it('shows the empty state when the tournament has no matches', async () => {
@@ -177,7 +198,7 @@ describe('CalendarPage', () => {
       mockApi(baseHandlers([match1, match2, match3]))
       const { user } = renderWithProviders(<CalendarPage leagueId="league-1" />)
 
-      const round1 = (await screen.findByRole('heading', { name: 'Jornada 1' })).parentElement!.parentElement!
+      const round1 = await screen.findByRole('region', { name: 'Jornada 1' })
       await user.click(within(round1).getByRole('button', { name: 'Póster de la jornada' }))
 
       const dialog = await screen.findByRole('dialog')

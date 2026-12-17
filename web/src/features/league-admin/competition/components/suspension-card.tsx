@@ -11,10 +11,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { TableCell, TableRow } from '@/components/ui/table'
 import { useTeamPlayers } from '@/features/league-admin/matches/api'
+import { cn } from '@/lib/utils'
 
 import { useCancelSuspension, useCompleteSuspension } from '../api'
 import type { Suspension } from '../types'
@@ -26,27 +25,30 @@ export const suspensionTypeLabels: Record<Suspension['suspension_type'], string>
   other: 'Otro',
 }
 
-const statusBadge: Record<Suspension['status'], { label: string; className: string }> = {
-  active: { label: 'Activa', className: 'backdrop-blur-md bg-red-500/80 text-white border-0' },
-  completed: { label: 'Completada', className: 'backdrop-blur-md bg-gray-500/80 text-white border-0' },
-  cancelled: { label: 'Cancelada', className: 'backdrop-blur-md bg-white/10 text-white border-white/30' },
+const statusBadge: Record<Suspension['status'], { label: string; className: string; dot: string }> = {
+  active: { label: 'Activa', className: 'border-red-400/40 bg-red-500/10 text-red-200', dot: 'bg-red-400' },
+  completed: { label: 'Completada', className: 'border-gol-400/40 bg-gol-400/10 text-gol-300', dot: 'bg-gol-400' },
+  cancelled: { label: 'Cancelada', className: 'border-white/15 bg-white/5 text-white/60', dot: 'bg-white/40' },
 }
 
 const dialogClass = 'bg-slate-900 border-white/10 text-white'
 const dialogDescription = 'text-gray-400'
 const keepButton = 'bg-slate-800/50 border-white/10 text-white hover:bg-slate-700 hover:text-white'
-const actionButton = 'backdrop-blur-md text-white border-0'
 
 type Confirming = 'cancel' | 'complete' | null
 
 /** Player name and jersey, resolved from the team roster (the API only returns ids). */
-function PlayerCell({ teamId, playerId }: { teamId: string; playerId: string }) {
+function PlayerName({ teamId, playerId }: { teamId: string; playerId: string }) {
   const players = useTeamPlayers(teamId)
   const player = players.data?.data.find((p) => p.id === playerId)
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-white drop-shadow">{player?.name ?? (players.isPending ? 'Cargando…' : 'Jugador desconocido')}</span>
-      {player && <Badge className="backdrop-blur-md bg-white/10 text-white border-white/30">#{player.jersey_number}</Badge>}
+    <div className="flex min-w-0 items-center gap-2.5">
+      <span className="inline-flex h-9 min-w-10 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 px-1.5 font-display text-sm font-bold text-white/80">
+        {player ? `#${player.jersey_number}` : '#'}
+      </span>
+      <h3 className="truncate font-semibold text-white">
+        {player?.name ?? (players.isPending ? 'Cargando…' : 'Jugador desconocido')}
+      </h3>
     </div>
   )
 }
@@ -74,47 +76,76 @@ export function SuspensionRow({ suspension, teamName, onEdit }: Props) {
     }
   }
 
+  const remaining = Math.max(0, suspension.matches_to_serve - suspension.matches_served)
+  const percent = suspension.matches_to_serve > 0 ? Math.min(100, (suspension.matches_served / suspension.matches_to_serve) * 100) : 0
+  const since = new Date(suspension.start_date || suspension.created_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
   return (
     <>
-      <TableRow className="border-white/20 hover:bg-white/5">
-        <TableCell className="font-medium">
-          <PlayerCell teamId={suspension.team_id} playerId={suspension.player_id} />
-        </TableCell>
-        <TableCell className="text-white/80 drop-shadow">{teamName ?? '—'}</TableCell>
-        <TableCell>
-          <Badge className="backdrop-blur-md bg-blue-500/80 text-white border-0">{suspensionTypeLabels[suspension.suspension_type]}</Badge>
-        </TableCell>
-        <TableCell className="max-w-xs text-white/80 drop-shadow">
-          <p className="truncate">{suspension.reason}</p>
-          {suspension.notes && <p className="truncate text-xs text-white/60">{suspension.notes}</p>}
-        </TableCell>
-        <TableCell className="text-center">
-          <span className="font-medium text-white drop-shadow">
-            {suspension.matches_served} / {suspension.matches_to_serve}
+      <article
+        className={cn(
+          'flex flex-col gap-3 rounded-2xl border bg-white/[0.04] p-4 backdrop-blur-xl',
+          isActive ? 'border-red-400/25' : 'border-white/10',
+        )}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <PlayerName teamId={suspension.team_id} playerId={suspension.player_id} />
+            <p className="mt-1 truncate text-sm text-white/60">{teamName ?? '—'}</p>
+          </div>
+          <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium', status.className)}>
+            <span className={cn('size-1.5 rounded-full', status.dot)} aria-hidden="true" />
+            {status.label}
           </span>
-        </TableCell>
-        <TableCell>
-          <Badge className={status.className}>{status.label}</Badge>
-        </TableCell>
-        <TableCell className="text-right">
-          {isActive && (
-            <div className="flex gap-2 justify-end">
-              <Button size="sm" onClick={onEdit} className={`${actionButton} bg-blue-500/80 hover:bg-blue-500/90`}>
-                <Pencil className="w-4 h-4 mr-1" aria-hidden="true" />
-                Editar
-              </Button>
-              <Button size="sm" onClick={() => setConfirming('complete')} disabled={pending} className={`${actionButton} bg-emerald-600/90 hover:bg-emerald-600`}>
-                <CheckCircle className="w-4 h-4 mr-1" aria-hidden="true" />
-                Completar
-              </Button>
-              <Button size="sm" onClick={() => setConfirming('cancel')} disabled={pending} className={`${actionButton} bg-red-500/80 hover:bg-red-500/90`}>
-                <XCircle className="w-4 h-4 mr-1" aria-hidden="true" />
-                Cancelar
-              </Button>
-            </div>
-          )}
-        </TableCell>
-      </TableRow>
+        </div>
+
+        <div className="space-y-1">
+          <span className="inline-flex rounded-full border border-white/15 px-2 py-0.5 text-[11px] text-white/70">
+            {suspensionTypeLabels[suspension.suspension_type]}
+          </span>
+          <p className="text-sm text-white/90">{suspension.reason}</p>
+          {suspension.notes && <p className="text-xs text-white/50">{suspension.notes}</p>}
+        </div>
+
+        <div className="mt-auto space-y-1.5">
+          <div className="flex items-baseline justify-between text-xs text-white/60">
+            <span>
+              <span className="font-display text-base font-bold text-white">
+                {suspension.matches_served} / {suspension.matches_to_serve}
+              </span>{' '}
+              partidos cumplidos
+            </span>
+            {isActive && <span>{remaining === 1 ? 'Falta 1' : `Faltan ${remaining}`}</span>}
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+            <div className={cn('h-full rounded-full', isActive ? 'bg-red-400' : 'bg-gol-400')} style={{ width: `${percent}%` }} />
+          </div>
+          <p className="text-[11px] text-white/40">Desde {since}</p>
+        </div>
+
+        {isActive && (
+          <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3">
+            <Button size="sm" variant="ghost" onClick={onEdit} className="h-8 border border-white/15 text-white/80 hover:bg-white/10 hover:text-white">
+              <Pencil className="mr-1 size-3.5" aria-hidden="true" />
+              Editar
+            </Button>
+            <Button size="sm" onClick={() => setConfirming('complete')} disabled={pending} className="h-8 bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300">
+              <CheckCircle className="mr-1 size-3.5" aria-hidden="true" />
+              Completar
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setConfirming('cancel')}
+              disabled={pending}
+              className="ml-auto h-8 text-red-300 hover:bg-red-500/15 hover:text-red-200"
+            >
+              <XCircle className="mr-1 size-3.5" aria-hidden="true" />
+              Cancelar
+            </Button>
+          </div>
+        )}
+      </article>
 
       <AlertDialog open={confirming === 'cancel'} onOpenChange={(open) => !open && setConfirming(null)}>
         <AlertDialogContent className={dialogClass}>

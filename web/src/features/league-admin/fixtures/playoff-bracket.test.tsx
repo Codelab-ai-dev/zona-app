@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, it, expect } from 'vitest'
 
 import { renderWithProviders } from '@/test/render'
@@ -71,7 +71,7 @@ describe('PlayoffBracket', () => {
   it('displays match details correctly for finished matches', () => {
     renderWithProviders(<PlayoffBracket matches={mockPlayoffMatches} />)
 
-    expect(screen.getByText('2 - 1')).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Equipo team-1 2 - 1 Equipo team-3' })).toBeInTheDocument()
   })
 
   it('shows empty state when no playoff matches', () => {
@@ -192,7 +192,30 @@ describe('PlayoffBracket', () => {
     renderWithProviders(<PlayoffBracket matches={legMatches} />)
 
     expect(screen.getByText('Semifinales')).toBeInTheDocument()
-    expect(screen.getByText('1 - 0')).toBeInTheDocument()
-    expect(screen.getByText('1 - 1')).toBeInTheDocument()
+    // Both legs form one tie with the aggregate; each leg is still announced.
+    const tie = screen.getByRole('article', { name: 'Equipo team-1 vs Equipo team-2, global 2 - 1' })
+    expect(within(tie).getByText(/Ida: Equipo team-1 1 - 0 Equipo team-2/)).toBeInTheDocument()
+    expect(within(tie).getByText(/Vuelta: Equipo team-2 1 - 1 Equipo team-1/)).toBeInTheDocument()
+  })
+
+  it('names the champion when the final is decided, by penalties if tied', () => {
+    const final: Match = {
+      ...mockPlayoffMatches[2]!,
+      home_score: 1,
+      away_score: 1,
+      home_penalties: 3,
+      away_penalties: 4,
+    }
+    renderWithProviders(<PlayoffBracket matches={[final]} teamNames={{ 'team-1': 'Tigres', 'team-3': 'Leones' }} />)
+
+    expect(screen.getByText('Campeón').nextElementSibling).toHaveTextContent('Leones')
+  })
+
+  it('shows the rounds still to come as placeholders', () => {
+    renderWithProviders(<PlayoffBracket matches={mockPlayoffMatches.slice(0, 2)} />)
+
+    const final = screen.getByRole('region', { name: 'Final' })
+    expect(within(final).getByText('Por definir')).toBeInTheDocument()
+    expect(screen.queryByText('Campeón')).not.toBeInTheDocument()
   })
 })

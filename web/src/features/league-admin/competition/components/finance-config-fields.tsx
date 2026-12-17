@@ -41,7 +41,7 @@ export const tabOfField: Record<string, 'fees' | 'fines' | 'settings'> = {
   uniform_violation_fine: 'fines',
 }
 
-const fieldClass = 'bg-white/10 border-white/20 text-white'
+const fieldClass = 'bg-white/[0.04] border-white/15 text-white'
 
 interface FieldProps {
   id: string

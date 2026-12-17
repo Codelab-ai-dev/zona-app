@@ -6,7 +6,8 @@ import { LeaguePicker } from './components/league-picker'
 import { RequestsTable } from './components/requests-table'
 import { useSelectedLeague } from './use-selected-league'
 
-function LeagueRequests({ leagueId, tournamentIds }: { leagueId: string; tournamentIds: string[] }) {
+function LeagueRequests({ leagueId, tournaments }: { leagueId: string; tournaments: { id: string; name: string }[] }) {
+  const tournamentIds = tournaments.map((t) => t.id)
   const { requests, isPending, error, refetch } = useLeagueRegistrationRequests(tournamentIds)
   const teams = useTeamsByLeague(leagueId).data?.data ?? []
   const review = useReviewPlayerRegistration()
@@ -20,6 +21,7 @@ function LeagueRequests({ leagueId, tournamentIds }: { leagueId: string; tournam
       requests={requests}
       teamNames={teamNames}
       userNames={userNames}
+      tournamentNames={Object.fromEntries(tournaments.map((t) => [t.id, t.name]))}
       isPending={review.isPending}
       onReview={(requestId, status, notes) =>
         review.mutateAsync({ requestId, review: { status, review_notes: notes } }).then(
@@ -36,10 +38,10 @@ export function RequestsPage() {
   const tournamentsQuery = useLeagueTournaments(leagueId)
 
   return (
-    <div className="space-y-6 py-6">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">Solicitudes de Jugadores Excepcionales</h1>
-        <p className="text-gray-400">Revisa y aprueba solicitudes de registro fuera del periodo normal</p>
+        <h1 className="text-xl font-bold text-white sm:text-2xl">Solicitudes de Jugadores Excepcionales</h1>
+        <p className="text-sm text-white/60">Revisa y aprueba solicitudes de registro fuera del periodo normal</p>
       </div>
 
       <QueryState
@@ -58,7 +60,7 @@ export function RequestsPage() {
               loadingLabel="Cargando solicitudes..."
               empty={<EmptyState title="No hay torneos" description="Esta liga aún no tiene torneos" />}
             >
-              {(res) => <LeagueRequests leagueId={leagueId} tournamentIds={res.data.map((t) => t.id)} />}
+              {(res) => <LeagueRequests leagueId={leagueId} tournaments={res.data} />}
             </QueryState>
           </div>
         )}

@@ -17,6 +17,18 @@ interface StandingsPosterGeneratorProps {
   leagueLogo?: string
 }
 
+/**
+ * The preview shrinks the poster with CSS `zoom` inside a scrolling dialog
+ * centered with `transform`; html2canvas measures with getBoundingClientRect,
+ * so all of that leaks into the PNG (blank or cropped image, stray lines).
+ * Render the cloned poster alone on an empty page instead.
+ */
+function isolatePoster(doc: Document, clone: HTMLElement) {
+  doc.body.replaceChildren(clone)
+  doc.body.style.cssText = 'margin:0;padding:0;background:#0B0F1A;width:900px;'
+  doc.documentElement.style.cssText = 'margin:0;padding:0;'
+}
+
 export function StandingsPosterGenerator({ open, onOpenChange, standings, tournamentName, leagueName, leagueLogo }: StandingsPosterGeneratorProps) {
   const [downloading, setDownloading] = useState(false)
   const posterRef = useRef<HTMLDivElement>(null)
@@ -28,41 +40,22 @@ export function StandingsPosterGenerator({ open, onOpenChange, standings, tourna
       const el = posterRef.current
       if (!el) throw new Error('Poster element not found')
 
-      const iframe = document.createElement('iframe')
-      iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:1000px;height:5000px;border:none;'
-      document.body.appendChild(iframe)
-
-      const iframeDoc = iframe.contentDocument as Document
-      iframeDoc.open()
-      iframeDoc.write(`<!DOCTYPE html><html><head><style>
-*{margin:0;padding:0;box-sizing:border-box;}
-body{-webkit-font-smoothing:antialiased;}
-table{border-collapse:collapse;border-spacing:0;}
-td,th{vertical-align:middle;}
-img{display:block;}
-</style></head><body></body></html>`)
-      iframeDoc.close()
-
-      const clone = el.cloneNode(true) as HTMLDivElement
-      iframeDoc.body.appendChild(clone)
-
-      const imgs = clone.querySelectorAll('img')
-      await Promise.all(Array.from(imgs).map(img =>
-        img.complete ? Promise.resolve() : new Promise<void>(res => { img.onload = () => res(); img.onerror = () => res() })
-      ))
-      await new Promise(r => setTimeout(r, 300))
+      // Wait for logos so they are part of the capture.
+      await Promise.all(
+        Array.from(el.querySelectorAll('img')).map((img) =>
+          img.complete ? Promise.resolve() : new Promise<void>((res) => { img.onload = () => res(); img.onerror = () => res() }),
+        ),
+      )
 
       const html2canvas = (await import('html2canvas-pro')).default
-      const canvas = await html2canvas(clone, {
+      const canvas = await html2canvas(el, {
         scale: 2,
         useCORS: true,
-        allowTaint: true,
-        backgroundColor: null,
+        backgroundColor: '#0B0F1A',
         width: 900,
-        ...({ window: iframe.contentWindow } as Record<string, unknown>),
+        windowWidth: 900,
+        onclone: isolatePoster,
       })
-
-      document.body.removeChild(iframe)
 
       const link = document.createElement('a')
       link.download = `posiciones-${tournamentName.replace(/\s+/g, '_')}-${Date.now()}.png`

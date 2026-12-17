@@ -61,11 +61,11 @@ export function CalendarActions({ leagueId, tournamentId, tournamentName, matche
     }
   }
 
-  const outline = 'h-8 border-white/10 bg-slate-700/50 text-xs text-gray-300 hover:bg-slate-700 hover:text-white'
+  const outline = 'h-10 border border-white/15 bg-white/5 text-sm text-white/85 hover:bg-white/10 hover:text-white'
   return (
     <div className="flex flex-wrap gap-2">
       <Button size="sm" onClick={() => setAdjustOpen(true)} className={outline}>
-        <Settings className="mr-1.5 h-3.5 w-3.5 text-yellow-400" aria-hidden="true" />
+        <Settings className="mr-1.5 h-3.5 w-3.5 text-gol-400" aria-hidden="true" />
         {adjustOpen && teams.isPending ? 'Cargando equipos…' : 'Ajustar Calendario'}
       </Button>
       <Button
@@ -84,7 +84,7 @@ export function CalendarActions({ leagueId, tournamentId, tournamentName, matche
               key={scope}
               size="sm"
               onClick={() => setDeleting(scope)}
-              className="h-8 border border-red-500/40 bg-transparent text-xs text-red-400 hover:bg-red-500/20"
+              className="h-10 border border-red-400/30 bg-transparent text-sm text-red-300 hover:bg-red-500/15 hover:text-red-200"
             >
               <Trash className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
               {COPY[scope].label}

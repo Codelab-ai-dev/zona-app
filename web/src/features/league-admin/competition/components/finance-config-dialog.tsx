@@ -48,7 +48,8 @@ const currencies: Array<[string, string]> = [
 ]
 
 type Tab = 'fees' | 'fines' | 'settings'
-const tabTrigger = 'flex-1 data-[state=active]:bg-white/20'
+const tabTrigger =
+  'flex-1 rounded-lg text-white/60 hover:text-white data-[state=active]:bg-gol-400 data-[state=active]:font-semibold data-[state=active]:text-slate-950 data-[state=active]:shadow-none'
 
 /** "Configuración Financiera": fees, fines and options of the league (PUT .../finance/config). */
 export function FinanceConfigDialog({ leagueId, config, onClose }: { leagueId: string; config?: FinanceConfig; onClose: () => void }) {
@@ -126,10 +127,10 @@ export function FinanceConfigDialog({ leagueId, config, onClose }: { leagueId: s
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-gray-900 border-white/20 text-white">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900 border-white/10 text-white">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Settings className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+            <Settings className="w-5 h-5 text-gol-300" aria-hidden="true" />
             Configuración Financiera
           </DialogTitle>
           <DialogDescription className="text-white/60">Define las tarifas, multas y opciones de tu liga</DialogDescription>
@@ -137,7 +138,7 @@ export function FinanceConfigDialog({ leagueId, config, onClose }: { leagueId: s
 
         <form onSubmit={submit} className="space-y-6" noValidate>
           <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-            <TabsList className="w-full bg-white/10 border border-white/20">
+            <TabsList className="h-10 w-full rounded-xl border border-white/10 bg-white/[0.04] p-1">
               <TabsTrigger value="fees" className={tabTrigger}>
                 <DollarSign className="w-4 h-4 mr-2" aria-hidden="true" />
                 Cuotas
@@ -188,10 +189,10 @@ export function FinanceConfigDialog({ leagueId, config, onClose }: { leagueId: s
                 <div className="space-y-2">
                   <Label htmlFor="cfg-currency" className="text-white/90">Moneda</Label>
                   <Select value={currency} onValueChange={setCurrency} disabled={update.isPending}>
-                    <SelectTrigger id="cfg-currency" className="bg-white/10 border-white/20 text-white">
+                    <SelectTrigger id="cfg-currency" className="bg-white/[0.04] border-white/15 text-white">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-gray-900 border-white/20 text-white">
+                    <SelectContent className="bg-slate-900 border-white/10 text-white">
                       {currencies.map(([code, label]) => (
                         <SelectItem key={code} value={code}>
                           {code} - {label}
@@ -228,11 +229,11 @@ export function FinanceConfigDialog({ leagueId, config, onClose }: { leagueId: s
               </div>
               <div className="space-y-2">
                 <Label htmlFor="cfg-instructions" className="text-white/90">Instrucciones de Pago</Label>
-                <Textarea id="cfg-instructions" rows={2} value={instructions} onChange={(e) => setInstructions(e.target.value)} className="bg-white/10 border-white/20 text-white resize-none" />
+                <Textarea id="cfg-instructions" rows={2} value={instructions} onChange={(e) => setInstructions(e.target.value)} className="bg-white/[0.04] border-white/15 text-white resize-none" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="cfg-bank" className="text-white/90">Datos Bancarios</Label>
-                <Textarea id="cfg-bank" rows={2} value={bank} onChange={(e) => setBank(e.target.value)} className="bg-white/10 border-white/20 text-white resize-none" />
+                <Textarea id="cfg-bank" rows={2} value={bank} onChange={(e) => setBank(e.target.value)} className="bg-white/[0.04] border-white/15 text-white resize-none" />
               </div>
               <div className="space-y-4 pt-4 border-t border-white/10">
                 <h4 className="text-sm font-medium text-white/70">Automatización</h4>
@@ -254,7 +255,7 @@ export function FinanceConfigDialog({ leagueId, config, onClose }: { leagueId: s
             <Button type="button" variant="outline" onClick={onClose} disabled={update.isPending} className="bg-transparent border-white/20 text-white hover:bg-white/10">
               Cancelar
             </Button>
-            <Button type="submit" disabled={update.isPending} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Button type="submit" disabled={update.isPending} className="bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300">
               {update.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />}
               {update.isPending ? 'Guardando…' : isEditing ? 'Guardar Cambios' : 'Crear Configuración'}
             </Button>

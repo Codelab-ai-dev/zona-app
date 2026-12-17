@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { mockApi, renderWithProviders } from '@/test/render'
@@ -45,6 +45,7 @@ describe('Home (liga-admin)', () => {
       'GET /tournaments/tour-1/matches/upcoming': list([match]),
       'GET /leagues/league-1/players/verification/summary': { body: { total: 37, pending: 0, verified: 0, no_document: 0 } },
       'GET /tournaments/tour-1/standings': list([standing(), standing({ team_id: 't2', team_name: 'Panteras', position: 2, points: 9 })]),
+      'GET /tournaments/tour-1/player-registration-requests': list([]),
     })
     renderWithProviders(<HomePage />)
 
@@ -58,6 +59,65 @@ describe('Home (liga-admin)', () => {
     expect(await screen.findByText('Tigres vs Leones')).toBeInTheDocument()
     expect(await screen.findByText('Panteras')).toBeInTheDocument()
     expect(screen.getByText('12 pts')).toBeInTheDocument()
+  })
+
+  it('shows the active tournament progress and what needs a look', async () => {
+    const finished = { ...match, id: 'm0', status: 'finished', match_date: '2026-02-08T00:00:00Z' }
+    const overdue = { ...match, id: 'm2', status: 'scheduled', match_date: '2026-02-15T00:00:00Z' }
+    const request = (id: string, status: string) => ({ id, team_id: 'team-1', tournament_id: 'tour-1', player_name: 'Ana', player_position: 'Delantero', jersey_number: 9, reason: '', status, requested_by: 'o', created_at: '', updated_at: '' })
+    mockApi({
+      ...mineOne,
+      'GET /leagues/league-1/tournaments': list([tournament()]),
+      'GET /teams': list([team()]),
+      'GET /tournaments/tour-1/matches': list([finished, overdue, { ...match, id: 'm3', status: 'cancelled' }]),
+      'GET /tournaments/tour-1/matches/upcoming': list([{ ...match, match_time: '18:30:00', round: 3, field_number: 2 }]),
+      'GET /leagues/league-1/players/verification/summary': { body: { total: 37, pending: 4, verified: 30, no_document: 3 } },
+      'GET /tournaments/tour-1/standings': list([]),
+      'GET /tournaments/tour-1/player-registration-requests': list([request('r1', 'pending'), request('r2', 'approved'), request('r3', 'pending')]),
+    })
+    renderWithProviders(<HomePage />)
+
+    const pending = await screen.findByRole('region', { name: 'Pendientes' })
+    expect(await within(pending).findByText('2 solicitudes de jugadores pendientes de revisar.')).toBeInTheDocument()
+    expect(within(pending).getByText('4 jugadores pendientes de verificar.')).toBeInTheDocument()
+    expect(within(pending).getByText('1 partido con fecha pasada sigue sin resultado.')).toBeInTheDocument()
+    expect(within(pending).getByRole('link', { name: 'Capturar resultados' })).toHaveAttribute('href', '/liga-admin/resultados')
+    expect(within(pending).getByRole('link', { name: 'Revisar solicitudes' })).toHaveAttribute('href', '/liga-admin/solicitudes')
+    expect(screen.getByText('4 por verificar')).toBeInTheDocument()
+    // Cancelled matches don't count toward the progress.
+    expect(screen.getByText('de 2 partidos jugados')).toBeInTheDocument()
+    expect(screen.getByText('50% completado')).toBeInTheDocument()
+    expect(screen.getByText('Jornada 3 · 18:30 · Cancha 2')).toBeInTheDocument()
+  })
+
+  it('says all is in order when nothing is pending', async () => {
+    mockApi({
+      ...mineOne,
+      'GET /leagues/league-1/tournaments': list([tournament()]),
+      'GET /teams': list([team()]),
+      'GET /tournaments/tour-1/matches': list([{ ...match, match_date: '2999-01-01T00:00:00Z' }]),
+      'GET /tournaments/tour-1/matches/upcoming': list([match]),
+      'GET /leagues/league-1/players/verification/summary': { body: { total: 10, pending: 0 } },
+      'GET /tournaments/tour-1/standings': list([]),
+      'GET /tournaments/tour-1/player-registration-requests': list([]),
+    })
+    renderWithProviders(<HomePage />)
+
+    expect(await screen.findByText(/Todo en orden/)).toBeInTheDocument()
+  })
+
+  it('offers to create a tournament when none is active', async () => {
+    mockApi({
+      ...mineOne,
+      'GET /leagues/league-1/tournaments': list([tournament({ is_active: false })]),
+      'GET /tournaments/tour-1/matches': list([]),
+      'GET /teams': list([]),
+      'GET /leagues/league-1/players/verification/summary': { body: { total: 0 } },
+    })
+    renderWithProviders(<HomePage />)
+
+    expect(await screen.findByText('No hay un torneo activo')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir a Torneos' })).toHaveAttribute('href', '/liga-admin/torneos')
   })
 
   it('shows empty messages when the league has no teams or matches yet', async () => {

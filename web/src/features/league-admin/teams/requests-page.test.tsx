@@ -77,10 +77,26 @@ describe('RequestsPage', () => {
     expect(screen.getByText('Luis Gómez')).toBeInTheDocument()
     expect(screen.getByText('Fuera de plazo')).toBeInTheDocument()
     expect(screen.getByText('Rechazada')).toBeInTheDocument()
-    expect(screen.getAllByText('Los Campeones')).toHaveLength(2)
+    const pendingCard = screen.getByRole('article', { name: 'Juan Pérez' })
+    expect(within(pendingCard).getByText('Los Campeones')).toBeInTheDocument()
+    // Several tournaments: each request says which one it belongs to.
+    expect(within(pendingCard).getByText('Torneo Principal')).toBeInTheDocument()
+    expect(screen.getByText('Los Campeones · Portero · Copa')).toBeInTheDocument()
     expect(await screen.findByText('ANA DUEÑA')).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/admin/users'))).toBe(false)
     expect(screen.getByText('Refuerzo')).toBeInTheDocument()
+  })
+
+  it('counts the requests by status and lists the oldest pending first', async () => {
+    const newer = { ...pending, id: 'request-3', player_name: 'Pedro Ruiz', created_at: '2024-02-01T00:00:00Z' }
+    mockApi({ ...base, 'GET /tournaments/tournament-1/player-registration-requests': page([newer, pending]) })
+    renderWithProviders(<RequestsPage />)
+
+    await screen.findByText('Juan Pérez')
+    expect(screen.getByText('Por revisar').previousElementSibling).toHaveTextContent('2')
+    expect(screen.getByText('Aprobadas').previousElementSibling).toHaveTextContent('0')
+    expect(screen.getByText('Rechazadas').previousElementSibling).toHaveTextContent('1')
+    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Juan Pérez', 'Pedro Ruiz'])
   })
 
   it('shows the original heading and the empty pending message', async () => {

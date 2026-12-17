@@ -1,5 +1,5 @@
 import { useQueries } from '@tanstack/react-query'
-import { AlertCircle, CalendarDays, CheckCircle2, Shield, Trophy } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CalendarDays, CheckCircle2, ChevronRight, Clock, MapPin, Shield, Trophy, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { LoadingState } from '@/components/states'
@@ -10,6 +10,8 @@ import { useLeagueTournaments } from '@/features/leagues/api'
 import { api } from '@/lib/api/client'
 
 import { matchKeys } from './api'
+import { isOverdue, todayKey } from './components/calendar-dates'
+import { Crest, Pill } from './components/match-card'
 import { MatchResultDialog } from './components/match-result-dialog'
 import type { MatchWithRelations } from './types'
 
@@ -17,18 +19,62 @@ interface ResultsPageProps {
   leagueId: string
 }
 
-const TRIGGER = 'h-8 w-auto min-w-[140px] border-white/10 bg-slate-700/50 px-3 text-xs text-white'
+const TRIGGER = 'h-10 w-full border-white/15 bg-white/5 px-3 text-sm text-white sm:w-52'
+const panel = 'rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl'
 
-const formatDate = (date: string, time?: string) =>
-  `${new Date(date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })} - ${time ? time.slice(0, 5) : 'Sin hora'}`
+const dayLabel = (date: string) =>
+  new Date(date).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(/\./g, '')
+    .replace(/^./, (c) => c.toUpperCase())
 
-function TeamLogo({ name, logo }: { name: string; logo?: string }) {
-  return logo ? (
-    <img src={logo} alt={name} width={24} height={24} className="h-5 w-5 flex-shrink-0 rounded-full object-cover md:h-6 md:w-6" />
-  ) : (
-    <div className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-slate-700 md:h-6 md:w-6">
-      <Shield className="h-3 w-3 text-gray-500" role="img" aria-label={name} />
-    </div>
+type Group = { id: 'overdue' | 'today' | 'upcoming'; title: string; hint: string; matches: MatchWithRelations[] }
+
+function ResultRow({ match, tournament, onPick, overdue }: { match: MatchWithRelations; tournament?: string; onPick: () => void; overdue: boolean }) {
+  const live = match.status === 'in_progress'
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-label={`Registrar resultado: ${match.home_team_name} vs ${match.away_team_name}`}
+      className="group grid w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gol-400 md:grid-cols-[7.5rem_minmax(0,1fr)_auto] md:items-center md:gap-4"
+    >
+      <span className="flex items-center gap-2 text-xs text-white/60 md:flex-col md:items-start md:gap-0.5">
+        <span className="font-medium text-white/90">{dayLabel(match.match_date)}</span>
+        <span className="flex items-center gap-1 font-display text-sm tabular-nums text-white">
+          <Clock className="size-3 text-white/40" aria-hidden="true" />
+          {match.match_time ? match.match_time.slice(0, 5) : 'Sin hora'}
+        </span>
+        {match.field_number && (
+          <span className="flex items-center gap-1">
+            <MapPin className="size-3" aria-hidden="true" />
+            Campo {match.field_number}
+          </span>
+        )}
+      </span>
+
+      <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-3">
+        <span className="flex min-w-0 flex-col items-center gap-1.5">
+          <Crest name={match.home_team_name} logo={match.home_team_logo} />
+          <span className="line-clamp-2 break-words text-center text-sm font-medium text-white">{match.home_team_name}</span>
+        </span>
+        <span className="rounded-lg border border-white/10 px-2.5 py-1 text-xs font-semibold uppercase text-white/50">vs</span>
+        <span className="flex min-w-0 flex-col items-center gap-1.5">
+          <Crest name={match.away_team_name} logo={match.away_team_logo} />
+          <span className="line-clamp-2 break-words text-center text-sm font-medium text-white">{match.away_team_name}</span>
+        </span>
+      </span>
+
+      <span className="flex flex-wrap items-center justify-between gap-2 md:flex-nowrap md:justify-end">
+        <span className="flex flex-wrap items-center gap-1.5">
+          {tournament && <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-white/60">{tournament}</span>}
+          {match.round !== undefined && <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-white/60">J{match.round}</span>}
+          {live ? <Pill tone="gol">En Juego</Pill> : overdue ? <Pill tone="amber">Falta resultado</Pill> : <Pill tone="sky">Programado</Pill>}
+        </span>
+        <span className="ml-auto inline-flex h-8 items-center gap-1 rounded-lg bg-gol-400 px-3 text-xs font-semibold text-slate-950 transition-colors group-hover:bg-gol-300">
+          Registrar
+          <ChevronRight className="size-3.5" aria-hidden="true" />
+        </span>
+      </span>
+    </button>
   )
 }
 
@@ -78,10 +124,23 @@ export function ResultsPage({ leagueId }: ResultsPageProps) {
     setTeamFilter('all')
   }
 
+  const today = todayKey()
+  const groups: Group[] = (
+    [
+      { id: 'overdue', title: 'Atrasados', hint: 'Ya pasó su fecha y siguen sin resultado.', matches: filtered.filter((m) => isOverdue(m, today)) },
+      { id: 'today', title: 'Hoy', hint: 'Partidos programados para hoy.', matches: filtered.filter((m) => m.match_date.slice(0, 10) === today) },
+      { id: 'upcoming', title: 'Próximos', hint: 'Se capturan cuando se jueguen.', matches: filtered.filter((m) => m.match_date.slice(0, 10) > today) },
+    ] satisfies Group[]
+  ).filter((g) => g.matches.length > 0)
+  const overdueCount = pending.filter((m) => isOverdue(m, today)).length
+  const todayCount = pending.filter((m) => m.match_date.slice(0, 10) === today).length
+  const liveCount = pending.filter((m) => m.status === 'in_progress').length
+  const showTournament = tournamentOptions.length > 1
+
   if (tournaments.isPending || queries.some((q) => q.isPending)) return <LoadingState label="Cargando partidos..." />
   if (tournaments.isError || queries.some((q) => q.isError)) {
     return (
-      <div role="alert" className="rounded-xl border border-white/10 bg-slate-800/50 p-6 text-center text-sm text-red-400">
+      <div role="alert" className={`${panel} p-6 text-center text-sm text-red-300`}>
         No se pudieron cargar los partidos.
         <Button variant="outline" size="sm" className="ml-3" onClick={() => { void tournaments.refetch(); queries.forEach((q) => void q.refetch()) }}>Reintentar</Button>
       </div>
@@ -89,104 +148,124 @@ export function ResultsPage({ leagueId }: ResultsPageProps) {
   }
 
   return (
-    <section className="space-y-4 py-6">
-      <div className="flex items-center gap-3">
-        <div className="rounded-lg bg-gol-500/20 p-2"><CalendarDays className="h-5 w-5 text-gol-400" aria-hidden="true" /></div>
-        <div>
-          <h1 className="text-base font-bold text-white md:text-lg">Captura de Resultados</h1>
-          <p className="text-xs text-gray-500">Selecciona un partido para registrar su resultado</p>
-        </div>
-      </div>
+    <section className="space-y-6 pb-8">
+      <header>
+        <h1 className="text-xl font-bold text-white sm:text-2xl">Captura de Resultados</h1>
+        <p className="mt-0.5 text-sm text-white/60">Selecciona un partido para registrar su resultado</p>
+      </header>
 
       {pending.length > 0 && (
-        <div className="space-y-3 rounded-xl border border-white/10 bg-slate-800/50 p-3 md:p-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-medium text-white">Filtrar partidos</h2>
-            {hasFilters && <button type="button" onClick={clear} className="text-[10px] text-gray-500 transition-colors hover:text-white">Limpiar filtros</button>}
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className={`${panel} p-4`}>
+            <dt className="text-xs uppercase tracking-wide text-white/50">Por capturar</dt>
+            <dd className="mt-1 font-display text-2xl font-bold text-white">{pending.length}</dd>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {tournamentOptions.length > 1 && (
-              <Select value={tournamentFilter} onValueChange={(v) => { setTournamentFilter(v); setRoundFilter('all'); setTeamFilter('all') }}>
-                <SelectTrigger aria-label="Torneo" className={TRIGGER}><SelectValue placeholder="Torneo" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all"><Trophy className="h-3 w-3 text-blue-400" aria-hidden="true" />Todos los torneos</SelectItem>
-                  {tournamentOptions.map((t) => (
-                    <SelectItem key={t.id} value={t.id}><Trophy className="h-3 w-3 text-yellow-400" aria-hidden="true" />{t.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            <Select value={roundFilter} onValueChange={setRoundFilter}>
-              <SelectTrigger aria-label="Jornada" className={TRIGGER}><SelectValue placeholder="Jornada" /></SelectTrigger>
+          <div className={`${panel} p-4`}>
+            <dt className="text-xs uppercase tracking-wide text-white/50">Atrasados</dt>
+            <dd className="mt-1 flex items-center gap-2">
+              <span className={`font-display text-2xl font-bold ${overdueCount > 0 ? 'text-amber-200' : 'text-white'}`}>{overdueCount}</span>
+              {overdueCount > 0 && <AlertTriangle className="size-4 text-amber-300" aria-hidden="true" />}
+            </dd>
+          </div>
+          <div className={`${panel} p-4`}>
+            <dt className="text-xs uppercase tracking-wide text-white/50">Hoy</dt>
+            <dd className="mt-1 font-display text-2xl font-bold text-white">{todayCount}</dd>
+          </div>
+          <div className={`${panel} p-4`}>
+            <dt className="text-xs uppercase tracking-wide text-white/50">En juego</dt>
+            <dd className={`mt-1 font-display text-2xl font-bold ${liveCount > 0 ? 'text-gol-300' : 'text-white'}`}>{liveCount}</dd>
+          </div>
+        </dl>
+      )}
+
+      {pending.length > 0 && (
+        <div role="group" aria-label="Filtrar partidos" className={`${panel} flex flex-col gap-2 p-3 sm:flex-row sm:flex-wrap sm:items-center`}>
+          {tournamentOptions.length > 1 && (
+            <Select value={tournamentFilter} onValueChange={(v) => { setTournamentFilter(v); setRoundFilter('all'); setTeamFilter('all') }}>
+              <SelectTrigger aria-label="Torneo" className={TRIGGER}><SelectValue placeholder="Torneo" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all"><CalendarDays className="h-3 w-3 text-blue-400" aria-hidden="true" />Todas las jornadas</SelectItem>
-                {rounds.map((r) => (
-                  <SelectItem key={r} value={String(r)}><CalendarDays className="h-3 w-3 text-yellow-400" aria-hidden="true" />Jornada {r}</SelectItem>
+                <SelectItem value="all"><Trophy className="h-3 w-3 text-white/50" aria-hidden="true" />Todos los torneos</SelectItem>
+                {tournamentOptions.map((t) => (
+                  <SelectItem key={t.id} value={t.id}><Trophy className="h-3 w-3 text-gol-400" aria-hidden="true" />{t.name}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <Select value={teamFilter} onValueChange={setTeamFilter}>
-              <SelectTrigger aria-label="Equipo" className={TRIGGER}><SelectValue placeholder="Equipo" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all"><Shield className="h-3 w-3 text-blue-400" aria-hidden="true" />Todos los equipos</SelectItem>
-                {teams.map((t) => (
-                  <SelectItem key={t.id} value={t.id}><Shield className="h-3 w-3 text-gol-400" aria-hidden="true" />{t.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          )}
+          <Select value={roundFilter} onValueChange={setRoundFilter}>
+            <SelectTrigger aria-label="Jornada" className={TRIGGER}><SelectValue placeholder="Jornada" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all"><CalendarDays className="h-3 w-3 text-white/50" aria-hidden="true" />Todas las jornadas</SelectItem>
+              {rounds.map((r) => (
+                <SelectItem key={r} value={String(r)}><CalendarDays className="h-3 w-3 text-gol-400" aria-hidden="true" />Jornada {r}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={teamFilter} onValueChange={setTeamFilter}>
+            <SelectTrigger aria-label="Equipo" className={TRIGGER}><SelectValue placeholder="Equipo" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all"><Shield className="h-3 w-3 text-white/50" aria-hidden="true" />Todos los equipos</SelectItem>
+              {teams.map((t) => (
+                <SelectItem key={t.id} value={t.id}><Shield className="h-3 w-3 text-gol-400" aria-hidden="true" />{t.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {hasFilters && (
+            <Button size="sm" variant="ghost" onClick={clear} className="h-10 text-white/70 hover:bg-white/10 hover:text-white">
+              <X className="mr-1 size-4" aria-hidden="true" />
+              Limpiar filtros
+            </Button>
+          )}
         </div>
       )}
 
       {pending.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-slate-800/50 p-6 text-center">
-          <AlertCircle className="mx-auto mb-3 h-10 w-10 text-gray-500" aria-hidden="true" />
+        <div className={`${panel} p-8 text-center`}>
+          <CheckCircle2 className="mx-auto mb-3 size-10 text-gol-400/70" aria-hidden="true" />
           <h2 className="mb-1 text-sm font-medium text-white">No hay partidos disponibles</h2>
-          <p className="text-xs text-gray-500">No hay partidos programados o en progreso</p>
+          <p className="text-sm text-white/60">No hay partidos programados o en progreso</p>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-slate-800/50 p-6 text-center">
-          <AlertCircle className="mx-auto mb-3 h-10 w-10 text-gray-500" aria-hidden="true" />
+        <div className={`${panel} p-8 text-center`}>
+          <AlertCircle className="mx-auto mb-3 size-10 text-white/30" aria-hidden="true" />
           <h2 className="mb-1 text-sm font-medium text-white">No hay partidos con estos filtros</h2>
-          <p className="mb-4 text-xs text-gray-500">Prueba con otros filtros o limpia los actuales</p>
-          <Button variant="outline" size="sm" onClick={clear} className="border-white/10 bg-slate-700/50 text-xs text-gray-400 hover:text-white">Limpiar filtros</Button>
+          <p className="mb-4 text-sm text-white/60">Prueba con otros filtros o limpia los actuales</p>
+          <Button variant="ghost" size="sm" onClick={clear} className="border border-white/15 text-white/80 hover:bg-white/10 hover:text-white">Limpiar filtros</Button>
         </div>
       ) : (
-        <ul className="space-y-2">
-          {filtered.map((m) => (
-            <li key={m.id}>
-              <button
-                type="button"
-                onClick={() => setSelected(m)}
-                aria-label={`Registrar resultado: ${m.home_team_name} vs ${m.away_team_name}`}
-                className="w-full rounded-xl border border-white/10 bg-slate-800/50 p-3 text-left transition-all hover:bg-slate-700/50 md:p-4"
-              >
-                <span className="mb-2 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded bg-slate-700/50 px-1.5 py-0.5 text-[10px] text-gray-400">{names.get(m.tournament_id)}</span>
-                  {m.round !== undefined && <span className="rounded bg-slate-700/50 px-1.5 py-0.5 text-[10px] text-gray-400">J{m.round}</span>}
-                  <span className={`rounded px-1.5 py-0.5 text-[10px] ${m.status === 'in_progress' ? 'bg-gol-500/20 text-gol-400' : 'bg-blue-500/20 text-blue-400'}`}>
-                    {m.status === 'in_progress' ? 'En Juego' : 'Programado'}
-                  </span>
+        <div className="space-y-4">
+          {groups.map((g) => (
+            <section
+              key={g.id}
+              aria-labelledby={`results-${g.id}`}
+              className={`${panel} overflow-hidden ${g.id === 'overdue' ? 'border-amber-400/25' : ''}`}
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+                <div className="min-w-0">
+                  <h2 id={`results-${g.id}`} className="flex items-center gap-2 text-base font-semibold text-white">
+                    {g.id === 'overdue' && <AlertTriangle className="size-4 text-amber-300" aria-hidden="true" />}
+                    {g.title}
+                  </h2>
+                  <p className="text-xs text-white/60">{g.hint}</p>
+                </div>
+                <span className="shrink-0 rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/70">
+                  {g.matches.length} {g.matches.length === 1 ? 'partido' : 'partidos'}
                 </span>
-                <span className="mb-2 flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 flex-1 items-center gap-2">
-                    <TeamLogo name={m.home_team_name} logo={m.home_team_logo} />
-                    <span className="truncate text-xs font-medium text-white md:text-sm">{m.home_team_name}</span>
-                  </span>
-                  <span className="flex-shrink-0 text-xs text-gray-500">vs</span>
-                  <span className="flex min-w-0 flex-1 items-center justify-end gap-2">
-                    <span className="truncate text-xs font-medium text-white md:text-sm">{m.away_team_name}</span>
-                    <TeamLogo name={m.away_team_name} logo={m.away_team_logo} />
-                  </span>
-                </span>
-                <span className="flex items-center justify-between">
-                  <span className="text-[10px] text-gray-500 md:text-xs">{formatDate(m.match_date, m.match_time)}</span>
-                  <span className="rounded bg-gol-500/20 px-2 py-1 text-[10px] font-medium text-gol-400">Registrar</span>
-                </span>
-              </button>
-            </li>
+              </div>
+              <ul className="divide-y divide-white/5">
+                {g.matches.map((m) => (
+                  <li key={m.id}>
+                    <ResultRow
+                      match={m}
+                      tournament={showTournament ? names.get(m.tournament_id) : undefined}
+                      overdue={g.id === 'overdue'}
+                      onPick={() => setSelected(m)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
 
       {selected && (
@@ -203,17 +282,17 @@ export function ResultsPage({ leagueId }: ResultsPageProps) {
       )}
 
       <Dialog open={savedOpen} onOpenChange={setSavedOpen}>
-        <DialogContent>
+        <DialogContent className="border-white/10 bg-slate-900 text-white">
           <DialogHeader>
             <div className="mb-4 flex items-center justify-center">
-              <div className="rounded-full bg-emerald-100 p-3"><CheckCircle2 className="h-8 w-8 text-emerald-600" aria-hidden="true" /></div>
+              <div className="rounded-full border border-gol-400/40 bg-gol-400/15 p-3"><CheckCircle2 className="h-8 w-8 text-gol-300" aria-hidden="true" /></div>
             </div>
-            <DialogTitle className="text-center text-xl">¡Resultado Guardado!</DialogTitle>
-            <DialogDescription className="text-center">
+            <DialogTitle className="text-center text-xl text-white">¡Resultado Guardado!</DialogTitle>
+            <DialogDescription className="text-center text-white/60">
               El resultado del partido se ha registrado exitosamente. Las estadísticas se actualizarán automáticamente.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex justify-center pt-4"><Button onClick={() => setSavedOpen(false)}>Continuar</Button></div>
+          <div className="flex justify-center pt-4"><Button onClick={() => setSavedOpen(false)} className="bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300">Continuar</Button></div>
         </DialogContent>
       </Dialog>
     </section>

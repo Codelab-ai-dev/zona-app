@@ -77,6 +77,45 @@ describe('FixturesPage', () => {
     expect(screen.getByRole('button', { name: /generar jornadas/i })).toBeInTheDocument()
   })
 
+  it('lists the rounds of the active tournament with their progress', async () => {
+    const m = (id: string, round: number, status: string, extra: Record<string, unknown> = {}) => ({ ...match(0), id, round, status, is_published: true, ...extra })
+    mockApi({
+      ...base,
+      'GET /tournaments/tour-1/matches': {
+        body: {
+          data: [
+            m('a', 1, 'finished'),
+            m('b', 1, 'finished', { bye_team_id: 'team-3' }),
+            m('c', 2, 'finished', { match_date: '2024-02-10T00:00:00Z' }),
+            m('d', 2, 'scheduled', { match_date: '2999-02-11T00:00:00Z', is_published: false }),
+            m('f', 3, 'scheduled', { match_date: '2024-02-17T00:00:00Z' }),
+            m('e', 2, 'cancelled'),
+          ],
+          page: { limit: 1000, offset: 0 },
+        },
+      },
+    })
+    renderWithProviders(<FixturesPage leagueId="league-1" />)
+
+    const rounds = await screen.findByRole('region', { name: 'Jornadas de Torneo A' })
+    expect(await within(rounds).findByText('3 jornadas · 1 completa')).toBeInTheDocument()
+    const [first, second, third] = within(rounds).getAllByRole('listitem')
+    expect(within(first!).getByText('Completa')).toBeInTheDocument()
+    expect(within(first!).getByText('2/2 jugados')).toBeInTheDocument()
+    expect(within(first!).getByText('Descansa: Equipo 3')).toBeInTheDocument()
+    expect(within(second!).getByText('En juego')).toBeInTheDocument()
+    expect(within(second!).getByText('1/2 jugados')).toBeInTheDocument()
+    expect(within(second!).getByText('1 sin publicar')).toBeInTheDocument()
+    // A past round with no results is flagged.
+    expect(within(third!).getByText('Falta resultado')).toBeInTheDocument()
+  })
+
+  it('says when the active tournament has no rounds yet', async () => {
+    mockApi(base)
+    renderWithProviders(<FixturesPage leagueId="league-1" />)
+    expect(await screen.findByText(/Este torneo aún no tiene jornadas/)).toBeInTheDocument()
+  })
+
   it('shows an empty state when the league has no tournaments', async () => {
     mockApi({ ...base, 'GET /leagues/league-1/tournaments': { body: { data: [], page } } })
     const { user } = renderWithProviders(<FixturesPage leagueId="league-1" />)

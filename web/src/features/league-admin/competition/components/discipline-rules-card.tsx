@@ -2,7 +2,6 @@ import { Loader2, ShieldAlert } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -11,7 +10,7 @@ import { useLeagueTournaments } from '@/features/leagues/api'
 
 import { useDisciplineRules, useSetDisciplineRules, type DisciplineRules } from '../api'
 
-const field = 'border-white/20 bg-white/10 text-white'
+const field = 'border-white/15 bg-white/5 text-white'
 
 function RulesForm({ tournamentId, rules }: { tournamentId: string; rules: DisciplineRules }) {
   const save = useSetDisciplineRules(tournamentId)
@@ -35,22 +34,22 @@ function RulesForm({ tournamentId, rules }: { tournamentId: string; rules: Disci
         <Label htmlFor={ids.toggle} className="text-white">Suspender por acumulación de amarillas</Label>
       </div>
       {enabled && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
           <div className="space-y-1">
-            <Label htmlFor={ids.limit} className="text-white/90">Cada cuántas amarillas</Label>
+            <Label htmlFor={ids.limit} className="text-white/80">Cada cuántas amarillas</Label>
             <Input id={ids.limit} type="number" min={2} max={20} required value={limit} onChange={(e) => setLimit(e.target.value)} className={field} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor={ids.matches} className="text-white/90">Partidos de suspensión</Label>
+            <Label htmlFor={ids.matches} className="text-white/80">Partidos de suspensión</Label>
             <Input id={ids.matches} type="number" min={1} max={10} required value={matches} onChange={(e) => setMatches(e.target.value)} className={field} />
           </div>
         </div>
       )}
-      <p className="text-xs text-white/70">
+      <p className="text-xs text-white/50">
         Aplica a los resultados que se capturen desde ahora. No cuentan las amarillas de un partido en el que el mismo jugador fue
         expulsado (esa roja ya genera su suspensión).
       </p>
-      <Button type="submit" disabled={save.isPending} className="bg-gol-500/80 text-slate-950 hover:bg-gol-500/90">
+      <Button type="submit" disabled={save.isPending} className="bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300">
         {save.isPending && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}
         Guardar reglas
       </Button>
@@ -66,25 +65,26 @@ export function DisciplineRulesCard({ leagueId }: { leagueId: string }) {
   const tournamentId = picked || ((list.find((t) => t.is_active) ?? list[0])?.id ?? '')
   const rules = useDisciplineRules(tournamentId || undefined)
   const selectId = useId()
+  const headingId = useId()
 
   return (
-    <Card className="backdrop-blur-xl bg-white/10 border-white/20">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-white">
-          <ShieldAlert className="size-5 text-yellow-300" aria-hidden="true" />
+    <section aria-labelledby={headingId} className="rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl">
+      <div className="border-b border-white/10 p-4">
+        <h2 id={headingId} className="flex items-center gap-2 text-base font-semibold text-white">
+          <ShieldAlert className="size-4 text-amber-300" aria-hidden="true" />
           Reglas de suspensión automática
-        </CardTitle>
-        <CardDescription className="text-white/80">
+        </h2>
+        <p className="mt-1 text-xs text-white/60">
           La roja directa siempre suspende un partido. Aquí decides si también suspende la acumulación de amarillas.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+        </p>
+      </div>
+      <div className="space-y-4 p-4">
         {list.length === 0 ? (
           <p className="text-sm text-white/70">Crea un torneo para configurar sus reglas.</p>
         ) : (
           <>
-            <div className="space-y-1 sm:w-72">
-              <Label htmlFor={selectId} className="text-white/90">Torneo</Label>
+            <div className="space-y-1">
+              <Label htmlFor={selectId} className="text-white/80">Torneo</Label>
               <Select value={tournamentId} onValueChange={setPicked}>
                 <SelectTrigger id={selectId} className={field}>
                   <SelectValue />
@@ -107,7 +107,7 @@ export function DisciplineRulesCard({ leagueId }: { leagueId: string }) {
             )}
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   )
 }

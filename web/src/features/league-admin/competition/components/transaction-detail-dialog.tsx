@@ -30,10 +30,10 @@ export function TransactionDetailDialog({ leagueId, transaction: tx, onClose }: 
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-gray-900 border-white/20 text-white">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-slate-900 border-white/10 text-white">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+            <FileText className="w-5 h-5 text-gol-300" aria-hidden="true" />
             Detalle de la transacción
           </DialogTitle>
           <DialogDescription className="text-white/60">{tx.description}</DialogDescription>

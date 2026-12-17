@@ -4,9 +4,8 @@ import { useMemo, useState } from 'react'
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
 import { ErrorState } from '@/components/states'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useTeamsByLeague } from '@/features/league-admin/teams/api'
+import { cn } from '@/lib/utils'
 
 import { useClearSuspensions, useSuspensions } from '../api'
 import type { Suspension } from '../types'
@@ -14,95 +13,147 @@ import { DisciplineRulesCard } from './discipline-rules-card'
 import { SuspensionForm } from './suspension-form'
 import { SuspensionRow } from './suspension-card'
 
-const newButton = 'backdrop-blur-md bg-gol-500/80 hover:bg-gol-500/90 text-slate-950 border-0 shadow-lg'
+const newButton = 'h-10 bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300'
+const panel = 'rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl'
+
+type Filter = 'all' | Suspension['status']
 
 export function SuspensionsPage({ leagueId }: { leagueId: string }) {
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<Suspension | null>(null)
   const [clearOpen, setClearOpen] = useState(false)
+  const [filter, setFilter] = useState<Filter>('all')
   const clear = useClearSuspensions(leagueId)
   const suspensions = useSuspensions(leagueId)
   const teams = useTeamsByLeague(leagueId)
   const teamNames = useMemo(() => new Map((teams.data?.data ?? []).map((t) => [t.id, t.name])), [teams.data])
 
   const all = suspensions.data?.data ?? []
+  const count = (status: Suspension['status']) => all.filter((s) => s.status === status).length
+  const active = all.filter((s) => s.status === 'active')
+  const pendingMatches = active.reduce((sum, s) => sum + Math.max(0, s.matches_to_serve - s.matches_served), 0)
+  // Active first, then the most recent.
+  const order: Record<Suspension['status'], number> = { active: 0, completed: 1, cancelled: 2 }
+  const shown = all
+    .filter((s) => filter === 'all' || s.status === filter)
+    .sort((a, b) => order[a.status] - order[b.status] || b.created_at.localeCompare(a.created_at))
+  const chips: { id: Filter; label: string; count: number }[] = [
+    { id: 'all', label: 'Todas', count: all.length },
+    { id: 'active', label: 'Activas', count: count('active') },
+    { id: 'completed', label: 'Completadas', count: count('completed') },
+    { id: 'cancelled', label: 'Canceladas', count: count('cancelled') },
+  ]
 
   return (
-    <section aria-labelledby="suspensions-title" className="space-y-6">
-      <DisciplineRulesCard leagueId={leagueId} />
-      <Card className="backdrop-blur-xl bg-white/10 border-white/20">
-        <CardHeader>
-          <div className="flex flex-col space-y-3 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
-            <div>
-              <CardTitle id="suspensions-title" className="flex items-center gap-2 text-white drop-shadow-lg">
-                <Ban className="w-5 h-5 text-red-300" aria-hidden="true" />
-                Gestión de Suspensiones
-              </CardTitle>
-              <CardDescription className="text-white/80 drop-shadow">
-                Administra las suspensiones de jugadores por tarjetas o decisiones disciplinarias
-              </CardDescription>
+    <section aria-labelledby="suspensions-title" className="space-y-6 pb-8">
+      <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div className="min-w-0">
+          <h1 id="suspensions-title" className="text-xl font-bold text-white sm:text-2xl">
+            Gestión de Suspensiones
+          </h1>
+          <p className="mt-0.5 text-sm text-white/60">Administra las suspensiones de jugadores por tarjetas o decisiones disciplinarias</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {all.length > 0 && (
+            <Button
+              variant="ghost"
+              onClick={() => setClearOpen(true)}
+              className="h-10 border border-red-400/30 text-red-300 hover:bg-red-500/15 hover:text-red-200"
+            >
+              <Trash2 className="mr-2 size-4" aria-hidden="true" />
+              Limpiar Suspensiones
+            </Button>
+          )}
+          <Button onClick={() => setShowForm(true)} className={newButton}>
+            <Plus className="mr-2 size-4" aria-hidden="true" />
+            Nueva Suspensión
+          </Button>
+        </div>
+      </header>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+        <div className="min-w-0 space-y-4">
+          {all.length > 0 && (
+            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className={`${panel} p-4`}>
+                <dt className="text-xs uppercase tracking-wide text-white/50">Activas</dt>
+                <dd className={cn('mt-1 font-display text-2xl font-bold', active.length > 0 ? 'text-red-200' : 'text-white')}>{active.length}</dd>
+              </div>
+              <div className={`${panel} p-4`}>
+                <dt className="text-xs uppercase tracking-wide text-white/50">Partidos por cumplir</dt>
+                <dd className="mt-1 font-display text-2xl font-bold text-white">{pendingMatches}</dd>
+              </div>
+              <div className={`${panel} p-4`}>
+                <dt className="text-xs uppercase tracking-wide text-white/50">Completadas</dt>
+                <dd className="mt-1 font-display text-2xl font-bold text-white">{count('completed')}</dd>
+              </div>
+              <div className={`${panel} p-4`}>
+                <dt className="text-xs uppercase tracking-wide text-white/50">Canceladas</dt>
+                <dd className="mt-1 font-display text-2xl font-bold text-white">{count('cancelled')}</dd>
+              </div>
+            </dl>
+          )}
+
+          {all.length > 1 && (
+            <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+              <div role="group" aria-label="Filtrar por estado" className="flex w-max gap-1.5">
+                {chips.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={filter === c.id}
+                    aria-label={`${c.label} (${c.count})`}
+                    onClick={() => setFilter(c.id)}
+                    className={cn(
+                      'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gol-400',
+                      filter === c.id ? 'border-gol-400/50 bg-gol-400/15 font-medium text-white' : 'border-white/15 text-white/70 hover:border-white/30 hover:text-white',
+                    )}
+                  >
+                    {c.label}
+                    <span className="rounded-full bg-white/10 px-1.5 text-xs tabular-nums">{c.count}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {(suspensions.data?.data.length ?? 0) > 0 && (
-                <Button onClick={() => setClearOpen(true)} className="backdrop-blur-md bg-red-500/80 hover:bg-red-500/90 text-white border-0 shadow-lg">
-                  <Trash2 className="w-4 h-4 mr-2" aria-hidden="true" />
-                  Limpiar Suspensiones
-                </Button>
-              )}
-              <Button onClick={() => setShowForm(true)} className={newButton}>
-                <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
-                Nueva Suspensión
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
+          )}
+
           {suspensions.isPending ? (
-            <div role="status" className="flex items-center justify-center py-12">
-              <Loader2 className="w-8 h-8 animate-spin mr-3 text-white" aria-hidden="true" />
-              <span className="text-white drop-shadow">Cargando suspensiones...</span>
+            <div role="status" className={`${panel} flex items-center justify-center py-12`}>
+              <Loader2 className="mr-2 size-6 animate-spin text-gol-400" aria-hidden="true" />
+              <span className="text-sm text-white/60">Cargando suspensiones...</span>
             </div>
           ) : suspensions.isError ? (
             <ErrorState error={suspensions.error} onRetry={() => void suspensions.refetch()} />
-          ) : suspensions.data.data.length === 0 ? (
-            <div className="text-center py-12">
-              <Ban className="w-12 h-12 mx-auto text-white/50 mb-4" aria-hidden="true" />
-              <h3 className="text-base sm:text-lg font-medium text-white drop-shadow-lg mb-2">No hay suspensiones registradas</h3>
-              <p className="text-white/80 drop-shadow mb-4">No se han registrado suspensiones en esta liga.</p>
+          ) : all.length === 0 ? (
+            <div className={`${panel} py-12 text-center`}>
+              <Ban className="mx-auto mb-3 size-10 text-white/30" aria-hidden="true" />
+              <h3 className="mb-1 text-sm font-medium text-white">No hay suspensiones registradas</h3>
+              <p className="mb-4 text-sm text-white/60">No se han registrado suspensiones en esta liga.</p>
               <Button onClick={() => setShowForm(true)} className={newButton}>
-                <Plus className="w-4 h-4 mr-2" aria-hidden="true" />
+                <Plus className="mr-2 size-4" aria-hidden="true" />
                 Crear Primera Suspensión
               </Button>
             </div>
+          ) : shown.length === 0 ? (
+            <div className={`${panel} py-10 text-center`}>
+              <p className="text-sm text-white/60">No hay suspensiones con este estado.</p>
+            </div>
           ) : (
-            <div className="rounded-md border border-white/20 overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-white/20 hover:bg-white/5">
-                    <TableHead className="text-white/90">Jugador</TableHead>
-                    <TableHead className="text-white/90">Equipo</TableHead>
-                    <TableHead className="text-white/90">Tipo</TableHead>
-                    <TableHead className="text-white/90">Motivo</TableHead>
-                    <TableHead className="text-center text-white/90">Partidos</TableHead>
-                    <TableHead className="text-white/90">Estado</TableHead>
-                    <TableHead className="text-right text-white/90">Acciones</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {suspensions.data.data.map((suspension) => (
-                    <SuspensionRow
-                      key={suspension.id}
-                      suspension={suspension}
-                      teamName={teamNames.get(suspension.team_id)}
-                      onEdit={() => setEditing(suspension)}
-                    />
-                  ))}
-                </TableBody>
-              </Table>
+            <div className="grid gap-3 md:grid-cols-2">
+              {shown.map((suspension) => (
+                <SuspensionRow
+                  key={suspension.id}
+                  suspension={suspension}
+                  teamName={teamNames.get(suspension.team_id)}
+                  onEdit={() => setEditing(suspension)}
+                />
+              ))}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+
+        <DisciplineRulesCard leagueId={leagueId} />
+      </div>
 
       <ConfirmDeleteDialog
         open={clearOpen}

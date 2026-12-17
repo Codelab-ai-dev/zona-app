@@ -14,7 +14,7 @@ import { formatMoney, fromCents, remainingAmount, toCents, validateAmount } from
 import type { Transaction } from '../types'
 import { paymentMethods } from './transaction-types'
 
-const field = 'bg-white/10 border-white/20 text-white placeholder:text-white/40'
+const field = 'bg-white/[0.04] border-white/15 text-white placeholder:text-white/40'
 
 function Line({ label, value, tone = 'text-white' }: { label: string; value: string; tone?: string }) {
   return (
@@ -64,10 +64,10 @@ export function PayDialog({ leagueId, transaction, onClose }: { leagueId: string
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-gray-900 border-white/20 text-white">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto bg-slate-900 border-white/10 text-white">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-emerald-400" aria-hidden="true" />
+            <CreditCard className="w-5 h-5 text-gol-300" aria-hidden="true" />
             Registrar Pago
           </DialogTitle>
           <DialogDescription className="text-white/60">Registrar pago para: {transaction.description}</DialogDescription>
@@ -76,7 +76,7 @@ export function PayDialog({ leagueId, transaction, onClose }: { leagueId: string
         <div className="p-4 bg-white/5 rounded-lg border border-white/10 space-y-2">
           <Line label="Equipo:" value={teamName || 'Sin equipo'} />
           <Line label="Monto Total:" value={formatMoney(transaction.amount, currency)} />
-          <Line label="Ya Pagado:" value={formatMoney(transaction.amount_paid, currency)} tone="text-emerald-400" />
+          <Line label="Ya Pagado:" value={formatMoney(transaction.amount_paid, currency)} tone="text-gol-300" />
           <div className="flex justify-between text-sm pt-2 border-t border-white/10">
             <span className="text-white/80 font-medium">Pendiente:</span>
             <span className="text-white font-bold">{formatMoney(pending, currency)}</span>
@@ -102,8 +102,8 @@ export function PayDialog({ leagueId, transaction, onClose }: { leagueId: string
               <p id="pay-amount-hint" className="text-white/50 text-xs flex items-center gap-2">
                 {isFull ? (
                   <>
-                    <CheckCircle className="w-3 h-3 text-emerald-400" aria-hidden="true" />
-                    <span className="text-emerald-400">Pago completo - se marcará como pagado</span>
+                    <CheckCircle className="w-3 h-3 text-gol-300" aria-hidden="true" />
+                    <span className="text-gol-300">Pago completo - se marcará como pagado</span>
                   </>
                 ) : (
                   <>Pago parcial - quedarán {formatMoney(fromCents(pendingCents - enteredCents), currency)} pendientes</>
@@ -121,10 +121,10 @@ export function PayDialog({ leagueId, transaction, onClose }: { leagueId: string
           <div className="space-y-2">
             <Label htmlFor="pay-method" className="text-white/90">Método de Pago</Label>
             <Select value={method} onValueChange={setMethod} disabled={pay.isPending}>
-              <SelectTrigger id="pay-method" className="bg-white/10 border-white/20 text-white" aria-invalid={!!errors.payment_method} aria-describedby={errors.payment_method ? 'pay-method-error' : undefined}>
+              <SelectTrigger id="pay-method" className="bg-white/[0.04] border-white/15 text-white" aria-invalid={!!errors.payment_method} aria-describedby={errors.payment_method ? 'pay-method-error' : undefined}>
                 <SelectValue placeholder="Seleccionar método" />
               </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20 text-white max-h-60">
+              <SelectContent className="bg-slate-900 border-white/10 text-white max-h-60">
                 {paymentMethods.map((m) => (
                   <SelectItem key={m.value} value={m.value}>
                     {m.label}
@@ -149,7 +149,7 @@ export function PayDialog({ leagueId, transaction, onClose }: { leagueId: string
             <Button type="button" variant="outline" onClick={onClose} disabled={pay.isPending} className="bg-transparent border-white/20 text-white hover:bg-white/10">
               Cancelar
             </Button>
-            <Button type="submit" disabled={pay.isPending} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+            <Button type="submit" disabled={pay.isPending} className="bg-gol-400 font-semibold text-slate-950 hover:bg-gol-300">
               {pay.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />}
               {pay.isPending ? 'Guardando…' : 'Registrar Pago'}
             </Button>

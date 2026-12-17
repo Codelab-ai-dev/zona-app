@@ -2,9 +2,7 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 import { useSetManualStats, type ManualStats } from '../api'
@@ -31,32 +29,30 @@ export function ManualStatsList({
   }
 
   return (
-    <Card className="backdrop-blur-xl bg-white/10 border-white/20">
-      <CardHeader>
-        <CardTitle className="text-white drop-shadow-lg">Estadísticas manuales</CardTitle>
-        <CardDescription className="text-white/80 drop-shadow">
-          Goles extemporáneos agregados a mano; ya están incluidos en las tablas.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl">
+      <div className="border-b border-white/10 px-4 py-3">
+        <h2 className="text-base font-semibold text-white">Estadísticas manuales</h2>
+        <p className="text-xs text-white/60">Goles extemporáneos agregados a mano; ya están incluidos en las tablas.</p>
+      </div>
+      <div>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="border-white/20 hover:bg-white/5">
-                <TableHead className="text-white/90">Jugador</TableHead>
-                <TableHead className="text-white/90">Equipo</TableHead>
-                <TableHead className="text-center text-white/90">Goles</TableHead>
-                <TableHead className="text-center text-white/90">Asistencias</TableHead>
-                <TableHead className="text-center text-white/90">Amarillas</TableHead>
-                <TableHead className="text-center text-white/90">Rojas</TableHead>
-                <TableHead className="text-center text-white/90">Acciones</TableHead>
+              <TableRow className="border-b border-white/10 hover:bg-transparent">
+                <TableHead className="text-[11px] font-medium uppercase tracking-wide text-white/50">Jugador</TableHead>
+                <TableHead className="text-[11px] font-medium uppercase tracking-wide text-white/50">Equipo</TableHead>
+                <TableHead className="text-center text-[11px] font-medium uppercase tracking-wide text-white/50">Goles</TableHead>
+                <TableHead className="text-center text-[11px] font-medium uppercase tracking-wide text-white/50">Asistencias</TableHead>
+                <TableHead className="text-center text-[11px] font-medium uppercase tracking-wide text-white/50">Amarillas</TableHead>
+                <TableHead className="text-center text-[11px] font-medium uppercase tracking-wide text-white/50">Rojas</TableHead>
+                <TableHead className="text-center text-[11px] font-medium uppercase tracking-wide text-white/50">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {entries.map((entry) => (
-                <TableRow key={entry.player_id} className="border-white/20 hover:bg-white/5">
+                <TableRow key={entry.player_id} className="border-b border-white/5 hover:bg-white/[0.03]">
                   <TableCell className="font-semibold text-white">
-                    {entry.player_name} <Badge className="ml-1 bg-white/10 text-white border-white/30">#{entry.jersey_number}</Badge>
+                    {entry.player_name} <span className="ml-1 rounded-md border border-white/15 bg-white/5 px-1.5 text-xs font-bold text-white/70">#{entry.jersey_number}</span>
                   </TableCell>
                   <TableCell className="text-white/80">{entry.team_name}</TableCell>
                   <TableCell className="text-center text-white/80">{entry.goals}</TableCell>
@@ -76,7 +72,7 @@ export function ManualStatsList({
             </TableBody>
           </Table>
         </div>
-      </CardContent>
+      </div>
 
       <ConfirmDeleteDialog
         open={deleting !== null}
@@ -95,6 +91,6 @@ export function ManualStatsList({
         pending={remove.isPending}
         onConfirm={confirm}
       />
-    </Card>
+    </div>
   )
 }

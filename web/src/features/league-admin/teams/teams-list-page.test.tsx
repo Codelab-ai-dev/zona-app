@@ -149,8 +149,10 @@ describe('TeamsListPage', () => {
     })
     renderWithProviders(<TeamsListPage />)
 
-    expect(await screen.findByText('Propietario: JUAN PEREZ')).toBeInTheDocument()
-    expect(screen.getAllByText(/^Propietario:/)).toHaveLength(1)
+    const card = await screen.findByRole('article', { name: 'Los Campeones' })
+    expect(await within(card).findByText('JUAN PEREZ')).toBeInTheDocument()
+    expect(within(card).getByText('Propietario')).toBeInTheDocument()
+    expect(screen.getAllByText('Propietario')).toHaveLength(1)
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/admin/users'))).toBe(false)
   })
 
@@ -161,6 +163,22 @@ describe('TeamsListPage', () => {
     await user.click(await screen.findByText('/los-campeones'))
 
     expect(await screen.findByText('Cargando equipo...')).toBeInTheDocument()
+  })
+
+  it('searches teams ignoring accents and filters by status', async () => {
+    mockApi(withTeams(team('team-1', 'Los Campeones'), team('team-2', 'Águilas'), team('team-3', 'Tigres', { is_active: false })))
+    const { user } = renderWithProviders(<TeamsListPage />)
+
+    expect(await screen.findByText('3 equipos · 2 aprobados')).toBeInTheDocument()
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar equipo' }), 'aguilas')
+    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Águilas'])
+
+    await user.clear(screen.getByRole('searchbox', { name: 'Buscar equipo' }))
+    await user.click(screen.getByRole('button', { name: 'Pendientes (1)' }))
+    expect(screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual(['Tigres'])
+
+    await user.type(screen.getByRole('searchbox', { name: 'Buscar equipo' }), 'campeones')
+    expect(screen.getByText('No hay equipos con estos filtros')).toBeInTheDocument()
   })
 
   it('shows the original empty copy when the league has no teams', async () => {

@@ -107,6 +107,21 @@ describe('VerificationPage', () => {
     })
   })
 
+  it('filters by status from the counter tiles and keeps the select in sync', async () => {
+    const fetchMock = mockApi(base())
+    const { user } = renderWithProviders(<VerificationPage />)
+    await screen.findByText('Juan Pérez')
+    expect(screen.getByRole('button', { name: /Pendientes/ })).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(screen.getByRole('button', { name: /Verificados/ }))
+
+    expect(screen.getByRole('button', { name: /Verificados/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('combobox', { name: 'Estado' })).toHaveTextContent('Verificados')
+    await vi.waitFor(() =>
+      expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/players/verification?') && String(u).includes('status=verified'))).toBe(true),
+    )
+  })
+
   it('pages through the list with limit/offset', async () => {
     const fetchMock = mockApi({
       ...base(),
