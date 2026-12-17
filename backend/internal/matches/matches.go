@@ -632,6 +632,13 @@ type DeleteMatchesResponse struct {
 	Deleted int64 `json:"deleted"`
 }
 
+// ResetTournamentResponse reports what resetting a tournament removed.
+type ResetTournamentResponse struct {
+	MatchesDeleted     int64 `json:"matches_deleted"`
+	ManualStatsDeleted int64 `json:"manual_stats_deleted"`
+	SuspensionsDeleted int64 `json:"suspensions_deleted"`
+}
+
 // ListMatchesFilter groups optional filters for list operations.
 type ListMatchesFilter struct {
 	Status    *MatchStatus

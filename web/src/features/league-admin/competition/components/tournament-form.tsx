@@ -1,4 +1,4 @@
-import { AlertCircle, Edit, Loader2, ShieldCheck, Trophy, UserCheck } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CheckCircle2, Edit, Loader2, RotateCcw, ShieldCheck, Trophy, UserCheck, XCircle } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
@@ -12,15 +12,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { ApiError } from '@/lib/api/client'
 
-import { useCreateTournament, useUpdateTournament, type TournamentInput } from '../api'
+import { useCreateTournament, useResetTournament, useUpdateTournament, type TournamentInput } from '../api'
 import type { Tournament } from '../types'
 
 type Format = Tournament['tournament_format']
 
-const labelClass = 'text-gray-400 text-[10px] md:text-xs mb-1.5 block'
-const inputClass = 'h-9 bg-slate-800/50 border-white/10 text-white placeholder:text-gray-500 text-sm'
-const triggerClass = 'h-9 bg-slate-800/50 border-white/10 text-white text-sm'
-const hintClass = 'text-[10px] text-gray-500 mt-1'
+const labelClass = 'mb-1.5 block text-xs font-medium text-white/70'
+const inputClass =
+  'h-10 border-white/15 bg-white/[0.04] text-sm text-white placeholder:text-white/35 [color-scheme:dark] focus-visible:border-gol-400/60 focus-visible:ring-gol-400/25 md:h-10 md:text-sm'
+const triggerClass = 'h-10 w-full border-white/15 bg-white/[0.04] text-sm text-white data-[size=default]:h-10'
+const hintClass = 'mt-1 text-xs text-white/45'
 const formatHint: Record<Format, string> = {
   league: 'Los equipos se enfrentan en formato round-robin',
   knockout: 'Eliminación simple, el perdedor queda eliminado',
@@ -46,7 +47,21 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
   )
 }
 
-export function TournamentForm({ leagueId, tournament, onClose }: { leagueId: string; tournament?: Tournament; onClose: () => void }) {
+/** What "Reiniciar torneo" deletes and what it keeps (mirrors POST /tournaments/{id}/reset). */
+const resetDeletes = [
+  'Partidos, resultados y calendario',
+  'Goles, tarjetas y estadísticas de jugadores',
+  'Tabla de posiciones y ajustes manuales',
+  'Suspensiones del torneo',
+  'Llave de liguilla y asistencia',
+]
+const resetKeeps = ['Equipos inscritos y sus grupos', 'Jugadores y cuerpo técnico', 'Cargos y pagos de finanzas', 'Solicitudes de registro']
+
+/**
+ * Create or edit a tournament. With `reset`, the same form sets up the new
+ * edition of an existing tournament and then wipes its matches and stats.
+ */
+export function TournamentForm({ leagueId, tournament, onClose, reset = false }: { leagueId: string; tournament?: Tournament; onClose: () => void; reset?: boolean }) {
   const [form, setForm] = useState({
     name: tournament?.name ?? '',
     start_date: tournament?.start_date.slice(0, 10) ?? '',
@@ -80,7 +95,10 @@ export function TournamentForm({ leagueId, tournament, onClose }: { leagueId: st
 
   const create = useCreateTournament()
   const update = useUpdateTournament(tournament?.id ?? '')
-  const isPending = create.isPending || update.isPending
+  const restart = useResetTournament(tournament?.id ?? '')
+  const [understood, setUnderstood] = useState(false)
+  const isReset = reset && Boolean(tournament)
+  const isPending = create.isPending || update.isPending || restart.isPending
   const isKnockout = form.tournament_format !== 'league'
 
   const payload = (): TournamentInput => {
@@ -123,8 +141,10 @@ export function TournamentForm({ leagueId, tournament, onClose }: { leagueId: st
       toast.error('Por favor completa todos los campos requeridos')
       return
     }
+    if (isReset && !understood) return
     try {
-      if (tournament) await update.mutateAsync(payload())
+      if (isReset) await restart.mutateAsync(payload())
+      else if (tournament) await update.mutateAsync(payload())
       else await create.mutateAsync({ ...payload(), league_id: leagueId })
       onClose()
     } catch (err) {
@@ -132,17 +152,23 @@ export function TournamentForm({ leagueId, tournament, onClose }: { leagueId: st
     }
   }
 
-  const failure = create.error ?? update.error
+  const failure = create.error ?? update.error ?? restart.error
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[95vw] md:max-w-lg bg-slate-900 border-white/10 max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center text-white text-sm md:text-base">
-            {tournament ? <Edit className="w-4 h-4 mr-2 text-blue-400" aria-hidden="true" /> : <Trophy className="w-4 h-4 mr-2 text-yellow-400" aria-hidden="true" />}
-            {tournament ? 'Editar Torneo' : 'Crear Nuevo Torneo'}
+      <DialogContent className="max-h-[92vh] max-w-[95vw] overflow-y-auto border-white/10 bg-slate-900 text-white sm:max-w-lg [&>*]:min-w-0">
+        <DialogHeader className="text-left">
+          <DialogTitle className="flex items-center gap-3 text-base font-semibold text-white md:text-lg">
+            <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${isReset ? 'bg-amber-400/15' : 'bg-gol-400/10'}`} aria-hidden="true">
+              {isReset ? <RotateCcw className="size-4 text-amber-300" /> : tournament ? <Edit className="size-4 text-gol-300" /> : <Trophy className="size-4 text-gol-300" />}
+            </span>
+            {isReset ? 'Reiniciar Torneo' : tournament ? 'Editar Torneo' : 'Crear Nuevo Torneo'}
           </DialogTitle>
-          <DialogDescription className="text-gray-400 text-xs md:text-sm">
-            {tournament ? 'Modifica la información del torneo' : 'Completa la información para crear un nuevo torneo'}
+          <DialogDescription className="text-sm text-white/60">
+            {isReset
+              ? 'Ajusta el nombre, las fechas y las reglas de la nueva edición. Todas las estadísticas vuelven a cero.'
+              : tournament
+                ? 'Modifica la información del torneo'
+                : 'Completa la información para crear un nuevo torneo'}
           </DialogDescription>
         </DialogHeader>
 
@@ -153,6 +179,32 @@ export function TournamentForm({ leagueId, tournament, onClose }: { leagueId: st
               <AlertDescription>{failure instanceof Error ? failure.message : 'Error al guardar'}</AlertDescription>
             </Alert>
           ) : null}
+          {isReset && (
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="rounded-xl border border-red-500/25 bg-red-500/[0.07] p-3">
+                <p className="mb-1.5 text-xs font-semibold text-red-200">Se borra</p>
+                <ul className="space-y-1 text-xs text-white/70">
+                  {resetDeletes.map((item) => (
+                    <li key={item} className="flex gap-1.5">
+                      <XCircle className="mt-0.5 size-3 shrink-0 text-red-300" aria-hidden="true" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-xl border border-gol-400/25 bg-gol-400/[0.06] p-3">
+                <p className="mb-1.5 text-xs font-semibold text-gol-200">Se conserva</p>
+                <ul className="space-y-1 text-xs text-white/70">
+                  {resetKeeps.map((item) => (
+                    <li key={item} className="flex gap-1.5">
+                      <CheckCircle2 className="mt-0.5 size-3 shrink-0 text-gol-300" aria-hidden="true" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
           <Field id="name" label="Nombre del Torneo" error={errors.name}>
             <Input {...text('name')} placeholder="Temporada 2026 - Apertura" className={inputClass} />
           </Field>
@@ -232,9 +284,9 @@ export function TournamentForm({ leagueId, tournament, onClose }: { leagueId: st
           )}
 
           {isKnockout && (
-            <div className="flex items-center space-x-2 p-2 rounded-lg bg-slate-800/30">
-              <Checkbox id="has_third_place_match" checked={form.has_third_place_match} onCheckedChange={(c) => set('has_third_place_match', c === true)} className="border-white/20" />
-              <Label htmlFor="has_third_place_match" className="cursor-pointer text-gray-300 text-xs md:text-sm">
+            <div className="flex items-center space-x-2 p-2 rounded-lg bg-white/[0.03]">
+              <Checkbox id="has_third_place_match" checked={form.has_third_place_match} onCheckedChange={(c) => set('has_third_place_match', c === true)} className="border-white/30 data-[state=checked]:border-gol-400 data-[state=checked]:bg-gol-400 data-[state=checked]:text-slate-950" />
+              <Label htmlFor="has_third_place_match" className="cursor-pointer text-white/80 text-xs md:text-sm">
                 Incluir partido por el tercer lugar
               </Label>
             </div>
@@ -243,13 +295,13 @@ export function TournamentForm({ leagueId, tournament, onClose }: { leagueId: st
           <div className="border-t border-white/10 pt-3 mt-3">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-blue-400" aria-hidden="true" />
-                <Label htmlFor="age_validation_enabled" className="text-gray-300 text-xs md:text-sm font-medium">Validación de Edad</Label>
+                <ShieldCheck className="w-4 h-4 text-gol-300" aria-hidden="true" />
+                <Label htmlFor="age_validation_enabled" className="text-white/80 text-xs md:text-sm font-medium">Validación de Edad</Label>
               </div>
               <Switch id="age_validation_enabled" checked={form.age_validation_enabled} onCheckedChange={(c) => set('age_validation_enabled', c)} />
             </div>
             {form.age_validation_enabled && (
-              <div className="space-y-3 pl-6 border-l-2 border-blue-500/30">
+              <div className="space-y-3 pl-6 border-l-2 border-gol-400/30">
                 <div className="grid grid-cols-2 gap-2">
                   <Field id="min_age" label="Edad Mínima" error={errors.min_age}>
                     <Input {...text('min_age')} type="number" min="1" max="99" placeholder="Ej: 40" className={inputClass} />
@@ -273,23 +325,48 @@ export function TournamentForm({ leagueId, tournament, onClose }: { leagueId: st
                     <Input {...text('age_exception_max_age')} type="number" min="1" max="99" placeholder="Sin límite" className={inputClass} />
                   </Field>
                 </div>
-                <p className="text-[10px] text-gray-500">Número de jugadores que pueden registrarse fuera del rango de edad principal</p>
+                <p className="text-xs text-white/45">Número de jugadores que pueden registrarse fuera del rango de edad principal</p>
               </div>
             )}
-            <div className="flex items-center space-x-2 p-2 rounded-lg bg-slate-800/30 mt-3">
+            <div className="flex items-center space-x-2 p-2 rounded-lg bg-white/[0.03] mt-3">
               <Switch id="id_document_required" checked={form.id_document_required} onCheckedChange={(c) => set('id_document_required', c)} />
-              <Label htmlFor="id_document_required" className="cursor-pointer text-gray-300 text-xs md:text-sm flex items-center gap-2">
+              <Label htmlFor="id_document_required" className="cursor-pointer text-white/80 text-xs md:text-sm flex items-center gap-2">
                 <UserCheck className="w-4 h-4 text-gol-400" aria-hidden="true" />
                 Requerir INE para registro
               </Label>
             </div>
           </div>
 
-          <Button type="submit" className="w-full h-10 bg-gol-400 hover:bg-gol-300 text-slate-950 text-sm" disabled={isPending}>
+          {isReset && (
+            <div className="flex items-start gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3">
+              <Checkbox
+                id="reset-understood"
+                checked={understood}
+                onCheckedChange={(c) => setUnderstood(c === true)}
+                disabled={isPending}
+                className="mt-0.5 border-amber-300/50 data-[state=checked]:border-amber-300 data-[state=checked]:bg-amber-300 data-[state=checked]:text-slate-950"
+              />
+              <Label htmlFor="reset-understood" className="cursor-pointer text-sm font-normal leading-snug text-amber-100">
+                <AlertTriangle className="mr-1 inline size-3.5 align-[-2px] text-amber-300" aria-hidden="true" />
+                Entiendo que se borrarán los partidos y estadísticas de &quot;{tournament?.name}&quot; y que no se puede deshacer
+              </Label>
+            </div>
+          )}
+
+          <Button
+            type="submit"
+            className={`h-10 w-full text-sm font-semibold ${isReset ? 'bg-amber-400 text-slate-950 hover:bg-amber-300' : 'bg-gol-400 text-slate-950 hover:bg-gol-300'}`}
+            disabled={isPending || (isReset && !understood)}
+          >
             {isPending ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
-                {tournament ? 'Actualizando…' : 'Creando…'}
+                {isReset ? 'Reiniciando…' : tournament ? 'Actualizando…' : 'Creando…'}
+              </>
+            ) : isReset ? (
+              <>
+                <RotateCcw className="mr-2 size-4" aria-hidden="true" />
+                Reiniciar Torneo
               </>
             ) : tournament ? (
               'Actualizar Torneo'

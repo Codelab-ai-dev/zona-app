@@ -70,6 +70,35 @@ export function useDeleteTournament() {
   })
 }
 
+export interface ResetTournamentResult {
+  matches_deleted: number
+  manual_stats_deleted: number
+  suspensions_deleted: number
+}
+
+/**
+ * "Reiniciar torneo": saves the new settings first (so a validation error
+ * deletes nothing), then wipes matches, statistics, suspensions and
+ * standings with POST /tournaments/{id}/reset. Teams and finance are kept.
+ */
+export function useResetTournament(tournamentId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (data: TournamentInput) => {
+      const tournament = await api.patch<Tournament>(`/tournaments/${tournamentId}`, data)
+      const result = await api.post<ResetTournamentResult>(`/tournaments/${tournamentId}/reset`)
+      return { tournament, result }
+    },
+    onSuccess: ({ tournament, result }) => {
+      // Matches, standings, stats and suspensions of several areas change at once.
+      void queryClient.invalidateQueries()
+      const removed = result.matches_deleted === 1 ? '1 partido eliminado' : `${result.matches_deleted} partidos eliminados`
+      toast.success(`Torneo "${tournament.name}" reiniciado: ${removed}, estadísticas en cero`)
+    },
+    onError,
+  })
+}
+
 // STANDINGS
 
 export function useStandings(tournamentId: string | undefined) {

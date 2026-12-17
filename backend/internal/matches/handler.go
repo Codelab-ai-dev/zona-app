@@ -39,6 +39,7 @@ func (h *Handler) Routes(r chi.Router) {
 	r.With(auth.RequireAuth).Patch("/matches/{matchID}/schedule", h.updateSchedule)
 	r.With(auth.RequireAuth).Delete("/matches/{matchID}", h.deleteMatch)
 	r.With(auth.RequireAuth).Delete("/tournaments/{tournamentID}/matches", h.deleteTournamentMatches)
+	r.With(auth.RequireAuth).Post("/tournaments/{tournamentID}/reset", h.resetTournament)
 	r.With(auth.RequireAuth).Post("/matches/{matchID}/result", h.postResult)
 	r.With(auth.RequireAuth).Post("/matches/{matchID}/referee-report", h.createRefereeReport)
 	r.With(auth.RequireAuth).Patch("/matches/{matchID}/publish", h.publishMatch)
@@ -495,4 +496,21 @@ func (h *Handler) deleteTournamentMatches(w http.ResponseWriter, r *http.Request
 		return
 	}
 	httpx.JSON(w, http.StatusOK, DeleteMatchesResponse{Deleted: deleted})
+}
+
+// resetTournament handles POST /tournaments/{tournamentID}/reset: deletes the
+// tournament's matches, statistics and suspensions and zeroes its standings.
+func (h *Handler) resetTournament(w http.ResponseWriter, r *http.Request) {
+	caller, _ := auth.FromContext(r.Context())
+	tournamentID, err := httpx.UUIDParam(r, "tournamentID")
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	res, err := h.svc.ResetTournament(r.Context(), caller, tournamentID)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, res)
 }

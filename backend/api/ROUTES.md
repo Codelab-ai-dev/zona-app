@@ -250,6 +250,7 @@ Response contract, pagination and errors: see `CONVENTIONS.md` → API contract.
 | GET | `/api/v1/tournaments/{tournamentID}/player-registration-requests` | token |
 | PUT | `/api/v1/tournaments/{tournamentID}/players/{playerID}/manual-stats` | token |
 | POST | `/api/v1/tournaments/{tournamentID}/playoffs/generate` | token |
+| POST | `/api/v1/tournaments/{tournamentID}/reset` | token |
 | POST | `/api/v1/tournaments/{tournamentID}/rounds/{round}/publish` | token |
 | GET | `/api/v1/tournaments/{tournamentID}/standings` | público |
 | PUT | `/api/v1/tournaments/{tournamentID}/standings/{teamID}` | token |
@@ -268,4 +269,4 @@ Response contract, pagination and errors: see `CONVENTIONS.md` → API contract.
 | DELETE | `/api/v1/whatsapp-links/{linkID}` | token |
 | PUT | `/api/v1/whatsapp-links/{linkID}` | token |
 
-Total: 157 routes.
+Total: 158 routes.
