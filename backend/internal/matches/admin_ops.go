@@ -3,6 +3,7 @@ package matches
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -102,4 +103,63 @@ func (s *Service) DeleteTournamentMatches(ctx context.Context, caller auth.Princ
 		return nil
 	})
 	return deleted, err
+}
+
+// ResetTournament leaves a tournament as if it had just been created, in one
+// transaction: it deletes its matches (their goals, cards, player stats,
+// attendance, incidents and referee reports cascade), manual player stats,
+// suspensions and planned playoff slots, and zeroes its standings, manual
+// point adjustments included. Teams, their group, players, registration
+// requests and finance records are kept. The tournament's own settings are
+// edited separately with PATCH /tournaments/{tournamentID}.
+func (s *Service) ResetTournament(ctx context.Context, caller auth.Principal, tournamentID uuid.UUID) (ResetTournamentResponse, error) {
+	if err := s.authz.CanManageTournament(ctx, caller, tournamentID); err != nil {
+		return ResetTournamentResponse{}, err
+	}
+	var res ResetTournamentResponse
+	err := database.WithUserTx(ctx, s.pool, caller.UserID, func(tx pgx.Tx) error {
+		// Serialize with result captures and other resets of this tournament.
+		if _, err := tx.Exec(ctx, `SELECT 1 FROM public.tournaments WHERE id = $1 FOR UPDATE`, tournamentID); err != nil {
+			return fmt.Errorf("lock tournament: %w", err)
+		}
+		tag, err := tx.Exec(ctx, `DELETE FROM public.matches WHERE tournament_id = $1`, tournamentID)
+		if err != nil {
+			return fmt.Errorf("delete matches: %w", err)
+		}
+		res.MatchesDeleted = tag.RowsAffected()
+		tag, err = tx.Exec(ctx, `DELETE FROM public.player_stats WHERE tournament_id = $1 AND match_id IS NULL`, tournamentID)
+		if err != nil {
+			return fmt.Errorf("delete manual player stats: %w", err)
+		}
+		res.ManualStatsDeleted = tag.RowsAffected()
+		tag, err = tx.Exec(ctx, `DELETE FROM public.player_suspensions WHERE tournament_id = $1`, tournamentID)
+		if err != nil {
+			return fmt.Errorf("delete suspensions: %w", err)
+		}
+		res.SuspensionsDeleted = tag.RowsAffected()
+		if _, err := tx.Exec(ctx, `DELETE FROM public.playoff_slots WHERE tournament_id = $1`, tournamentID); err != nil {
+			return fmt.Errorf("delete playoff slots: %w", err)
+		}
+		if _, err := tx.Exec(ctx, `
+			UPDATE public.team_stats SET
+				matches_played = 0, matches_won = 0, matches_drawn = 0, matches_lost = 0,
+				goals_for = 0, goals_against = 0, clean_sheets = 0,
+				biggest_win_margin = 0, biggest_loss_margin = 0,
+				yellow_cards = 0, red_cards = 0, total_attendance = 0, average_attendance = NULL,
+				recent_form = '', last_match_date = NULL, last_win_date = NULL,
+				points_adjustment = 0, adjustment_reason = NULL,
+				played_adjustment = 0, won_adjustment = 0, drawn_adjustment = 0, lost_adjustment = 0,
+				goals_for_adjustment = 0, goals_against_adjustment = 0,
+				updated_at = now()
+			WHERE tournament_id = $1`, tournamentID); err != nil {
+			return fmt.Errorf("reset standings: %w", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return ResetTournamentResponse{}, err
+	}
+	slog.InfoContext(ctx, "tournament reset", "tournament_id", tournamentID, "user_id", caller.UserID,
+		"matches_deleted", res.MatchesDeleted, "suspensions_deleted", res.SuspensionsDeleted)
+	return res, nil
 }

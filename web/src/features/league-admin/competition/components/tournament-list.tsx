@@ -1,4 +1,4 @@
-import { CalendarDays, Edit, GitFork, LayoutGrid, Loader2, Lock, Plus, Power, ShieldCheck, Trash2, Trophy, Unlock, UserCheck, Users, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Edit, GitFork, LayoutGrid, Loader2, Lock, Plus, Power, RotateCcw, ShieldCheck, Trash2, Trophy, Unlock, UserCheck, Users, type LucideIcon } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
@@ -157,6 +157,7 @@ const action = 'h-8 gap-1.5 rounded-lg border-white/15 bg-white/5 px-2.5 text-xs
 
 function TournamentCard({ tournament, leagueId }: { tournament: Tournament; leagueId: string }) {
   const [showEdit, setShowEdit] = useState(false)
+  const [showReset, setShowReset] = useState(false)
   const lastChange = useRef<'status' | 'registration'>('status')
   const update = useUpdateTournament(tournament.id, (t) =>
     lastChange.current === 'status'
@@ -267,6 +268,17 @@ function TournamentCard({ tournament, leagueId }: { tournament: Tournament; leag
           <Button
             variant="outline"
             size="sm"
+            className={cn(action, 'border-amber-400/25 text-amber-200 hover:bg-amber-400/10 hover:text-amber-100')}
+            onClick={() => setShowReset(true)}
+            aria-label={`Reiniciar torneo ${tournament.name}`}
+            title="Empieza una nueva edición con las estadísticas en cero"
+          >
+            <RotateCcw className="size-3.5" aria-hidden="true" />
+            Reiniciar
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => setConfirmDelete(true)}
             aria-label="Borrar Torneo"
             title="Borrar torneo"
@@ -304,6 +316,7 @@ function TournamentCard({ tournament, leagueId }: { tournament: Tournament; leag
         </AlertDialogContent>
       </AlertDialog>
       {showEdit && <TournamentForm leagueId={leagueId} tournament={tournament} onClose={() => setShowEdit(false)} />}
+      {showReset && <TournamentForm reset leagueId={leagueId} tournament={tournament} onClose={() => setShowReset(false)} />}
       <ConfirmDeleteDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}

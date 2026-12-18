@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"sort"
 	"strings"
 	"time"
 
@@ -949,139 +948,77 @@ func ptrStrFromLeg(l *Leg) *string {
 func ptrLeg(l Leg) *Leg                             { return &l }
 func ptrPlayoffRound(pr PlayoffRound) *PlayoffRound { return &pr }
 
-// FixtureGenerator implements the greedy round-robin fixture generation algorithm.
+// FixtureGenerator builds a round robin with the circle method (Berger
+// tables): with n teams (n+1 when odd, the extra slot being the bye) every
+// round is complete, there are n-1 rounds (n when odd) and every pair meets
+// exactly once per leg. The second leg repeats the first with home and away
+// swapped.
 type FixtureGenerator struct {
-	teams          []TeamFixtureData
-	isDoubleRound  bool
-	hasOddTeams    bool
-	n              int
-	allPairs       map[[2]int]bool
-	remainingPairs map[[2]int]bool
+	teams         []TeamFixtureData
+	isDoubleRound bool
 }
 
 // NewFixtureGenerator creates a fixture generator.
 func NewFixtureGenerator(teams []TeamFixtureData, isDoubleRound bool) *FixtureGenerator {
-	n := len(teams)
-	hasOdd := n%2 != 0
-
-	gen := &FixtureGenerator{
-		teams:          teams,
-		isDoubleRound:  isDoubleRound,
-		hasOddTeams:    hasOdd,
-		n:              n,
-		allPairs:       make(map[[2]int]bool),
-		remainingPairs: make(map[[2]int]bool),
-	}
-
-	// Generate all pairs
-	for i := 0; i < n; i++ {
-		for j := i + 1; j < n; j++ {
-			key := [2]int{i, j}
-			gen.allPairs[key] = true
-			gen.remainingPairs[key] = true
-		}
-	}
-
-	// For double round, generate reverse pairs too
-	if isDoubleRound {
-		for i := 0; i < n; i++ {
-			for j := 0; j < n; j++ {
-				if i != j {
-					key := [2]int{j, i} // j at home, i away
-					gen.allPairs[key] = true
-					gen.remainingPairs[key] = true
-				}
-			}
-		}
-	}
-
-	return gen
+	return &FixtureGenerator{teams: teams, isDoubleRound: isDoubleRound}
 }
 
-// Generate creates the fixture schedule.
+// Generate creates the fixture schedule. Rounds without matches (a single
+// team) are left out.
 func (g *FixtureGenerator) Generate() []FixtureRound {
-	// Calculate total rounds needed
-	effectiveN := g.n
-	if g.hasOddTeams {
-		effectiveN = g.n + 1
+	const bye = -1
+	slots := make([]int, 0, len(g.teams)+1)
+	for i := range g.teams {
+		slots = append(slots, i)
 	}
-
-	totalRoundsFirstLeg := effectiveN - 1
-	totalRounds := totalRoundsFirstLeg
-	if g.isDoubleRound {
-		totalRounds *= 2
+	if len(slots)%2 != 0 {
+		slots = append(slots, bye)
 	}
+	m := len(slots)
 
-	var rounds []FixtureRound
-	maxMatchesPerRound := g.n / 2
-	if g.hasOddTeams {
-		maxMatchesPerRound = (g.n - 1) / 2
-	}
-
-	// Simple greedy scheduling: for each round, try to match teams that haven't played
-	for roundNum := 1; roundNum <= totalRounds; roundNum++ {
-		round := FixtureRound{Round: roundNum}
-		usedTeams := make(map[int]bool)
-		var matchesToRemove [][2]int
-
-		// Create a sorted list of pairs for determinism
-		var pairs [][2]int
-		for pair := range g.remainingPairs {
-			pairs = append(pairs, pair)
-		}
-		sort.Slice(pairs, func(i, j int) bool {
-			if pairs[i][0] != pairs[j][0] {
-				return pairs[i][0] < pairs[j][0]
+	var firstLeg []FixtureRound
+	for r := 0; r < m-1; r++ {
+		var round FixtureRound
+		for i := 0; i < m/2; i++ {
+			home, away := slots[i], slots[m-1-i]
+			// The fixed team alternates home and away round by round.
+			if i == 0 && r%2 != 0 {
+				home, away = away, home
 			}
-			return pairs[i][1] < pairs[j][1]
-		})
-
-		// Try to schedule matches for this round
-		for _, pair := range pairs {
-			if len(round.Matches) >= maxMatchesPerRound {
-				break
-			}
-
-			home, away := pair[0], pair[1]
-			if usedTeams[home] || usedTeams[away] {
-				continue
-			}
-
-			round.Matches = append(round.Matches, FixtureMatch{
-				HomeTeamID: g.teams[home].ID,
-				AwayTeamID: g.teams[away].ID,
-			})
-
-			usedTeams[home] = true
-			usedTeams[away] = true
-			matchesToRemove = append(matchesToRemove, pair)
-		}
-
-		// Remove scheduled matches from remaining
-		for _, pair := range matchesToRemove {
-			delete(g.remainingPairs, pair)
-		}
-
-		// Add bye team if needed
-		if g.hasOddTeams && len(round.Matches) > 0 {
-			for i := 0; i < g.n; i++ {
-				if !usedTeams[i] {
-					round.ByeTeamID = g.teams[i].ID
-					break
-				}
+			switch {
+			case home == bye:
+				round.ByeTeamID = g.teams[away].ID
+			case away == bye:
+				round.ByeTeamID = g.teams[home].ID
+			default:
+				round.Matches = append(round.Matches, FixtureMatch{
+					HomeTeamID: g.teams[home].ID,
+					AwayTeamID: g.teams[away].ID,
+				})
 			}
 		}
-
 		if len(round.Matches) > 0 {
-			rounds = append(rounds, round)
+			firstLeg = append(firstLeg, round)
 		}
-
-		// Stop if all pairs are scheduled
-		if len(g.remainingPairs) == 0 {
-			break
-		}
+		// Rotate every slot but the first one step clockwise.
+		last := slots[m-1]
+		copy(slots[2:], slots[1:m-1])
+		slots[1] = last
 	}
 
+	rounds := firstLeg
+	if g.isDoubleRound {
+		for _, r := range firstLeg {
+			second := FixtureRound{ByeTeamID: r.ByeTeamID}
+			for _, fm := range r.Matches {
+				second.Matches = append(second.Matches, FixtureMatch{HomeTeamID: fm.AwayTeamID, AwayTeamID: fm.HomeTeamID})
+			}
+			rounds = append(rounds, second)
+		}
+	}
+	for i := range rounds {
+		rounds[i].Round = i + 1
+	}
 	return rounds
 }
 
