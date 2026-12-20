@@ -139,7 +139,7 @@ export function TeamDetailPage() {
         </QueryState>
       </div>
       <footer className="py-3 text-center">
-        <p className="text-xs text-slate-500">© {new Date().getFullYear()} Zona OS · Zona Gol</p>
+        <p className="text-xs text-slate-500">© {new Date().getFullYear()} Zona Gol</p>
       </footer>
     </div>
   )
