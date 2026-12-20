@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { crestImageClass } from '@/lib/crest'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 import { cn } from '@/lib/utils'
@@ -45,7 +46,7 @@ export function GroupTeamsTable({ teams, letters, failed, disabled, onAssign, co
   )
   const avatar = (team: Team, size: string) => (
     <Avatar className={cn(size, 'shrink-0 border border-white/15')}>
-      {team.logo && <AvatarImage src={team.logo} alt="" />}
+      {team.logo && <AvatarImage src={team.logo} alt="" className={crestImageClass} />}
       <AvatarFallback className="bg-slate-800 text-[10px] font-semibold text-white/80">{initials(team.name)}</AvatarFallback>
     </Avatar>
   )

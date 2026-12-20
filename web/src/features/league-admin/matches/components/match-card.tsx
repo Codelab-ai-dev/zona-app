@@ -1,6 +1,7 @@
 import { Ban, ClipboardList, Edit, History, MapPin, MoreHorizontal, QrCode, RotateCcw, Target, Trash2, Users } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { crestImageClass } from '@/lib/crest'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
@@ -35,7 +36,7 @@ function initials(name: string) {
 export function Crest({ name, logo }: { name: string; logo?: string }) {
   return (
     <Avatar className="size-8 shrink-0 border border-white/15" aria-hidden="true">
-      {logo && <AvatarImage src={logo} alt="" />}
+      {logo && <AvatarImage src={logo} alt="" className={crestImageClass} />}
       <AvatarFallback className="bg-slate-800 text-[10px] font-semibold text-white/80">{initials(name)}</AvatarFallback>
     </Avatar>
   )

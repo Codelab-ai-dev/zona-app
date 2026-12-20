@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Camera, X } from 'lucide-react'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { crestImageClass } from '@/lib/crest'
 
 const MAX_BYTES = 2 * 1024 * 1024
 
@@ -44,7 +45,7 @@ export function LogoPicker({ currentUrl, fallback, disabled, onChange }: Props) 
     <div className="flex flex-col items-center gap-2">
       <div className="relative">
         <Avatar className="h-20 w-20 border border-white/20">
-          {shown && <AvatarImage src={shown} alt="Logo del equipo" />}
+          {shown && <AvatarImage src={shown} alt="Logo del equipo" className={crestImageClass} />}
           <AvatarFallback className="bg-gol-500/20 text-lg font-bold text-gol-400">{fallback || '?'}</AvatarFallback>
         </Avatar>
         {preview && (

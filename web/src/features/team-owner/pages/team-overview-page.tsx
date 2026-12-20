@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 
 import { QueryState } from '@/components/states'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { crestImageClass } from '@/lib/crest'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
@@ -40,7 +41,7 @@ function TeamHero({ team, stat, matches, teamId, nameOf }: { team: Team; stat: T
       <CardContent className="relative flex flex-col gap-5 px-4 sm:px-6 md:flex-row md:items-center md:justify-between">
         <div className="flex min-w-0 items-center gap-4">
           <Avatar className="size-16 shrink-0 border-2 border-white/15 sm:size-20">
-            {team.logo && <AvatarImage src={team.logo} alt={`Escudo de ${team.name}`} className="object-cover" />}
+            {team.logo && <AvatarImage src={team.logo} alt={`Escudo de ${team.name}`} className={crestImageClass} />}
             <AvatarFallback className="bg-slate-800 text-lg font-bold text-gol-300 sm:text-xl">{initials(team.name)}</AvatarFallback>
           </Avatar>
           <div className="min-w-0">

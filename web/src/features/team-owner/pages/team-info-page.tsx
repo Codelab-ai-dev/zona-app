@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 
 import { QueryState } from '@/components/states'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { crestImageClass } from '@/lib/crest'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -57,7 +58,7 @@ function ClubCard({ team, onEdit }: { team: Team; onEdit: ReactNode }) {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-4">
             <Avatar className="-mt-10 size-20 shrink-0 border-4 border-slate-900 shadow-xl sm:-mt-12 sm:size-24">
-              {team.logo && <AvatarImage src={team.logo} alt={`Escudo de ${team.name}`} className="object-cover" />}
+              {team.logo && <AvatarImage src={team.logo} alt={`Escudo de ${team.name}`} className={crestImageClass} />}
               <AvatarFallback className="bg-slate-800 text-xl font-bold text-gol-300 sm:text-2xl">{initials(team.name)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0 pt-3">

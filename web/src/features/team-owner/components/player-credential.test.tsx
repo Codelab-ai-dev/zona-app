@@ -127,6 +127,32 @@ describe('PlayerCredential', () => {
     expect(within(screen.getByTestId('credential-card')).getByText('JP')).toBeInTheDocument()
   })
 
+  it('shows the team initials when the team has no crest', () => {
+    renderCredential({ player: { ...player, photo: undefined } })
+
+    const card = screen.getByTestId('credential-card')
+    expect(within(card).queryByAltText('Logo Águilas FC')).not.toBeInTheDocument()
+    expect(within(card).getByText('ÁF')).toBeInTheDocument()
+  })
+
+  it('prints the crest and the Zona Gol mark at the real card size', async () => {
+    const written: string[] = []
+    vi.spyOn(window, 'open').mockReturnValue({
+      document: { write: (html: string) => written.push(html), close: vi.fn() },
+      print: vi.fn(),
+      close: vi.fn(),
+      onload: null,
+    } as unknown as Window)
+    const { user } = renderCredential({ teamLogo: 'https://example.com/logo.png' })
+
+    await user.click(screen.getByRole('button', { name: 'Imprimir' }))
+
+    const html = written.join('')
+    expect(html).toContain('src="https://example.com/logo.png"')
+    expect(html).toContain('/brand/zona-gol-simbolo.svg')
+    expect(html).toContain('zoom: 0.9404')
+  })
+
   it('lists player data and specifications', () => {
     renderCredential()
 

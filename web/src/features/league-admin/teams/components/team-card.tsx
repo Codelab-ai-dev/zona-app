@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { crestImageClass } from '@/lib/crest'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -87,7 +88,7 @@ export function TeamCard({ team, tournamentName, ownerName, disabled, onEdit, on
         <div className="relative px-4 pb-3">
           <div className="-mt-8 flex items-end justify-between gap-3">
             <Avatar className="size-16 border-4 border-slate-950 bg-slate-900">
-              {team.logo && <AvatarImage src={team.logo} alt={`${team.name} logo`} />}
+              {team.logo && <AvatarImage src={team.logo} alt={`${team.name} logo`} className={crestImageClass} />}
               <AvatarFallback className="bg-slate-800 font-display text-lg font-extrabold text-gol-300">{initials(team.name)}</AvatarFallback>
             </Avatar>
             <span

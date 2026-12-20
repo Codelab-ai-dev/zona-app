@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { ErrorState } from '@/components/states'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { crestImageClass } from '@/lib/crest'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -167,7 +168,7 @@ export function StandingsPage({ leagueId }: { leagueId: string }) {
                       <TableCell className="px-1 md:px-2">
                         <div className="flex items-center gap-2 md:gap-3">
                           <Avatar className="size-8 shrink-0 border border-white/15">
-                            {team.team_logo && <AvatarImage src={team.team_logo} alt="" />}
+                            {team.team_logo && <AvatarImage src={team.team_logo} alt="" className={crestImageClass} />}
                             <AvatarFallback className="bg-slate-800 text-[10px] font-semibold text-white/80">
                               {getTeamInitials(team.team_name).slice(0, 2)}
                             </AvatarFallback>

@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { QueryState } from '@/components/states'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { crestImageClass } from '@/lib/crest'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -80,7 +81,7 @@ function LogoBlock({ league }: { league: League }) {
     <div className="space-y-3 border-b border-white/10 px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-center gap-4">
         <Avatar className="size-16 shrink-0 rounded-2xl sm:size-20 border border-white/15">
-          {league.logo && <AvatarImage src={league.logo} alt={`Logo de ${league.name}`} className="object-cover" />}
+          {league.logo && <AvatarImage src={league.logo} alt={`Logo de ${league.name}`} className={crestImageClass} />}
           <AvatarFallback className="rounded-2xl bg-gol-400/10 font-display text-2xl text-gol-300">
             {league.name.charAt(0).toUpperCase()}
           </AvatarFallback>
