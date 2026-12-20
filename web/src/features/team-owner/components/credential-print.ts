@@ -26,6 +26,7 @@ export function buildCredentialPrintHtml(opts: {
       teamName,
       teamLogo,
       qrSvg,
+      badge: showJersey ? undefined : 'CUERPO TÉCNICO',
     },
   ])
 }

@@ -153,6 +153,27 @@ describe('PlayerCredential', () => {
     expect(html).toContain('zoom: 0.9404')
   })
 
+  it('labels coaching staff cards as such, on screen and in print, without a number', async () => {
+    const written: string[] = []
+    vi.spyOn(window, 'open').mockReturnValue({
+      document: { write: (html: string) => written.push(html), close: vi.fn() },
+      print: vi.fn(),
+      close: vi.fn(),
+      onload: null,
+    } as unknown as Window)
+    const { user } = renderCredential({ player: { ...player, position: 'Preparador Físico' }, staff: { qrValue: 'staff-qr' } })
+
+    const card = screen.getByTestId('credential-card')
+    expect(within(card).getByText('Cuerpo técnico')).toBeInTheDocument()
+    expect(within(card).queryByText('Credencial oficial')).not.toBeInTheDocument()
+    expect(within(card).queryByText('10')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Imprimir' }))
+    const html = written.join('')
+    expect(html).toContain('<p class="badge">CUERPO TÉCNICO</p>')
+    expect(html).not.toContain('class="jersey-number')
+  })
+
   it('lists player data and specifications', () => {
     renderCredential()
 
