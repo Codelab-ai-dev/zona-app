@@ -1,7 +1,7 @@
 {
-  "name": "Zona Gol · Zona OS",
+  "name": "Zona Gol",
   "short_name": "Zona Gol",
-  "description": "Plataforma operativa para ligas deportivas amateur. Zona Gol: gestión de ligas de fútbol.",
+  "description": "Calendario, resultados, posiciones y estadísticas de tu liga de fútbol.",
   "start_url": "/",
   "id": "/",
   "display": "standalone",
