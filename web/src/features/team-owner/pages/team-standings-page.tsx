@@ -1,5 +1,6 @@
 import { QueryState, EmptyState } from '@/components/states'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { crestImageClass } from '@/lib/crest'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
@@ -65,7 +66,7 @@ function OwnPosition({ row, name, position, total, gap }: { row: Standings; name
           </div>
           <div className="h-12 w-px bg-white/15" aria-hidden="true" />
           <Avatar className="size-12 shrink-0 border border-white/15">
-            {row.team_logo && <AvatarImage src={row.team_logo} alt="" />}
+            {row.team_logo && <AvatarImage src={row.team_logo} alt="" className={crestImageClass} />}
             <AvatarFallback className="bg-slate-800 text-sm font-bold text-gol-300">{initials(name)}</AvatarFallback>
           </Avatar>
           <div className="min-w-0">
@@ -152,7 +153,7 @@ function StandingsView({ tournamentId, teamId, teamName }: { tournamentId: strin
                           <TableCell className="px-2">
                             <div className="flex min-w-0 items-center gap-3">
                               <Avatar className="size-8 shrink-0 border border-white/15" aria-hidden="true">
-                                {s.team_logo && <AvatarImage src={s.team_logo} alt="" />}
+                                {s.team_logo && <AvatarImage src={s.team_logo} alt="" className={crestImageClass} />}
                                 <AvatarFallback className="bg-slate-800 text-[11px] text-white/80">{initials(s.team_name)}</AvatarFallback>
                               </Avatar>
                               <span className={cn('truncate font-semibold', isOwn ? 'text-gol-200' : 'text-white')}>{s.team_name}</span>

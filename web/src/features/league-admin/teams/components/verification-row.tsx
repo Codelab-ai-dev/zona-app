@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { crestImageClass } from '@/lib/crest'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
@@ -152,7 +153,7 @@ export function VerificationRow({ row, leagueId, age, teamLogo, onView, onEditBi
       <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 md:contents">
         <div className="flex min-w-0 items-center gap-2">
           <Avatar className="size-6 shrink-0 border border-white/15">
-            {teamLogo && <AvatarImage src={teamLogo} alt={row.team_name} />}
+            {teamLogo && <AvatarImage src={teamLogo} alt={row.team_name} className={crestImageClass} />}
             <AvatarFallback className="bg-slate-800 text-[10px] text-white/80">{row.team_name[0]}</AvatarFallback>
           </Avatar>
           <span className="truncate text-sm text-white/70">{row.team_name}</span>

@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 
 import { ErrorState } from '@/components/states'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { crestImageClass } from '@/lib/crest'
 import { usePlayerRegistrationRequests, useTeamsByLeague } from '@/features/league-admin/teams/api'
 import { cn } from '@/lib/utils'
 
@@ -74,7 +75,7 @@ function Kpi({ label, value, hint, icon: Icon }: { label: string; value: ReactNo
 function Crest({ name, logo }: { name: string; logo?: string }) {
   return (
     <Avatar className="size-8 shrink-0 border border-white/15" aria-hidden="true">
-      {logo && <AvatarImage src={logo} alt="" />}
+      {logo && <AvatarImage src={logo} alt="" className={crestImageClass} />}
       <AvatarFallback className="bg-slate-800 text-[10px] font-semibold text-white/80">{initials(name)}</AvatarFallback>
     </Avatar>
   )

@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { EmptyState, QueryState } from '@/components/states'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { crestImageClass } from '@/lib/crest'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 import { useActiveLeagues } from './api'
@@ -54,7 +55,7 @@ function LeagueCard({ league }: { league: League }) {
       <Card className="h-full transition-colors group-hover:border-primary/50">
         <CardHeader className="flex flex-row items-center gap-3">
           <Avatar className="size-12">
-            {league.logo && <AvatarImage src={league.logo} alt="" />}
+            {league.logo && <AvatarImage src={league.logo} alt="" className={crestImageClass} />}
             <AvatarFallback aria-hidden="true">{initials(league.name)}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
