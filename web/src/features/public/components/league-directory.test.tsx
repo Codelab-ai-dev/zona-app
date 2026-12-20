@@ -47,6 +47,17 @@ describe('LeagueDirectory', () => {
     expect(link).toHaveAttribute('href', '/liga/liga-norte')
   })
 
+  it('is branded Zona Gol only, without Zona OS or Zona Play', async () => {
+    mockApi(baseHandlers)
+    renderWithProviders(<LeagueDirectory />)
+
+    expect(await screen.findByRole('heading', { name: 'Liga Norte', level: 3 })).toBeInTheDocument()
+    expect(screen.getAllByAltText('Zona Gol').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/zona os/i)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /zona play/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/próximamente/i)).not.toBeInTheDocument()
+  })
+
   it('shows team count and running tournament for the current league only', async () => {
     const fetchMock = mockApi(baseHandlers)
     renderWithProviders(<LeagueDirectory />)

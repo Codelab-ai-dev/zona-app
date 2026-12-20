@@ -2,9 +2,9 @@ import { ArrowLeft, Home } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { ZonaGolMark, ZonaOSLogo } from '@/components/brand/zona-logo'
+import { ZonaGolLogo } from '@/components/brand/zona-logo'
 
-/** Zona OS public look: carbon surfaces, purple identity, Zona Gol module accent. */
+/** Zona Gol public look: carbon surfaces with the Zona Gol green accent. */
 export const panelClass = 'rounded-[20px] border border-slate-800 bg-slate-900'
 export const navLinkClass =
   'inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm text-slate-400 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gol-400'
@@ -23,14 +23,9 @@ export function PublicPage({ children, back }: { children: ReactNode; back?: { t
         <header className="border-b border-slate-900 px-4 py-3 sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">
-              <Link to="/" aria-label="Zona OS, inicio" className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gol-400">
-                <ZonaOSLogo size="sm" />
+              <Link to="/" aria-label="Zona Gol, inicio" className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gol-400">
+                <ZonaGolLogo className="h-7 w-auto md:h-8" />
               </Link>
-              <span aria-hidden="true" className="hidden h-5 w-px rotate-[20deg] bg-slate-700 sm:block" />
-              <span className="hidden items-center gap-1.5 text-xs font-semibold text-white sm:inline-flex">
-                <ZonaGolMark className="h-[18px]" />
-                Zona <span className="-ml-1 text-gol-400">Gol</span>
-              </span>
               {back && (
                 <Link to={back.to} className={`${navLinkClass} ml-1 md:ml-3`}>
                   <ArrowLeft className="size-4" aria-hidden="true" />
@@ -46,7 +41,7 @@ export function PublicPage({ children, back }: { children: ReactNode; back?: { t
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-8 pt-4 sm:px-6 lg:px-8">{children}</main>
         <footer className="py-3 text-center">
-          <p className="text-xs text-slate-500">© {new Date().getFullYear()} Zona OS · Zona Gol</p>
+          <p className="text-xs text-slate-500">© {new Date().getFullYear()} Zona Gol</p>
         </footer>
       </div>
     </div>

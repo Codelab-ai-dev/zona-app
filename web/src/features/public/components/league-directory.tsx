@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import { ArrowRight, Calendar, ChevronLeft, ChevronRight, LogIn, Play, Trophy, Users } from 'lucide-react'
+import { ArrowRight, Calendar, ChevronLeft, ChevronRight, LogIn, Trophy, Users } from 'lucide-react'
 
-import { sportModules } from '@/components/brand/sport-modules'
-import { ZonaGolLogo, ZonaOSLogo, ZonaSymbol } from '@/components/brand/zona-logo'
+import { ZonaGolLogo } from '@/components/brand/zona-logo'
 import { QueryState } from '@/components/states'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -49,24 +48,15 @@ export function LeagueDirectory() {
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute -top-48 left-1/2 h-[560px] w-[960px] -translate-x-1/2 rounded-full bg-gol-400/[0.07] blur-[140px]" />
         <div className="zona-grid absolute inset-x-0 top-0 h-[640px] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_70%)]" />
-        <ZonaSymbol className="absolute -right-32 top-24 hidden h-[520px] opacity-[0.05] lg:block" />
       </div>
 
       <div className="relative z-10 flex min-h-screen flex-col">
         <header className={`px-4 pt-4 sm:px-6 lg:px-8 ${fade()}`}>
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
             <Link to="/" className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gol-400">
-              <ZonaOSLogo size="sm" className="sm:hidden" />
-              <ZonaOSLogo size="md" descriptor className="hidden sm:inline-flex" />
+              <ZonaGolLogo className="h-8 w-auto md:h-9" />
             </Link>
             <div className="flex items-center gap-2">
-              <Link
-                to="/play"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-700 px-3 text-xs font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gol-400"
-              >
-                <Play className="size-3.5" aria-hidden="true" />
-                Zona Play
-              </Link>
               <Link
                 to="/login"
                 aria-label="Administradores"
@@ -81,35 +71,15 @@ export function LeagueDirectory() {
 
         <section className="px-4 pb-6 pt-12 sm:px-6 md:pt-16 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
-            <div className={`mb-8 flex flex-col items-center gap-3 ${fade()}`}>
+            <div className={`mb-8 flex flex-col items-center ${fade()}`}>
               <ZonaGolLogo className="max-w-[300px] md:max-w-[368px]" />
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/70 px-3 py-1 text-xs text-slate-400">
-                <ZonaSymbol className="h-3" />
-                Módulo de fútbol de Zona OS
-              </span>
             </div>
             <h1 className={`text-balance font-display text-4xl font-extrabold leading-[1.02] tracking-[-0.035em] md:text-6xl ${fade('[animation-delay:80ms]')}`}>
               Tu liga, <span className="gol-text-gradient">siempre al día</span>.
             </h1>
             <p className={`mx-auto mt-4 max-w-xl text-base text-slate-400 md:text-lg ${fade('[animation-delay:160ms]')}`}>
-              Calendario, resultados, tabla de posiciones y estadísticas de las ligas que operan en Zona OS.
+              Calendario, resultados, tabla de posiciones y estadísticas de tu liga de fútbol.
             </p>
-            <ul className={`mt-8 flex flex-wrap items-center justify-center gap-2 ${fade('[animation-delay:240ms]')}`} aria-label="Deportes en Zona OS">
-              {sportModules.map(({ id, sport, status, Icon }) => (
-                <li
-                  key={id}
-                  className={
-                    status === 'active'
-                      ? 'inline-flex items-center gap-2 rounded-xl border border-gol-400/30 bg-slate-900 px-3 py-2 text-sm font-medium text-white'
-                      : 'inline-flex items-center gap-2 rounded-xl border border-dashed border-slate-700 px-3 py-2 text-sm text-slate-500'
-                  }
-                >
-                  <Icon className={status === 'active' ? 'size-4 text-gol-400' : 'size-4'} />
-                  {sport}
-                  {status !== 'active' && <span className="text-[11px] text-slate-500">· próximamente</span>}
-                </li>
-              ))}
-            </ul>
           </div>
         </section>
 
@@ -191,7 +161,7 @@ export function LeagueDirectory() {
         </section>
 
         <footer className="border-t border-slate-900 py-5 text-center">
-          <p className="text-xs text-slate-500">© {new Date().getFullYear()} Zona OS · Plataforma operativa</p>
+          <p className="text-xs text-slate-500">© {new Date().getFullYear()} Zona Gol</p>
         </footer>
       </div>
     </div>

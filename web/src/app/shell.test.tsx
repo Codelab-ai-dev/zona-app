@@ -28,4 +28,14 @@ describe('app shell', () => {
     render(<RouterProvider router={router} />)
     expect(document.title).toBe('Iniciar sesión · Zona Gol')
   })
+
+  it('titles the home and public pages as Zona Gol', () => {
+    const home = createMemoryRouter([{ path: '*', element: <DocumentTitle /> }], { initialEntries: ['/'] })
+    const { unmount } = render(<RouterProvider router={home} />)
+    expect(document.title).toBe('Zona Gol')
+    unmount()
+    const league = createMemoryRouter([{ path: '*', element: <DocumentTitle /> }], { initialEntries: ['/liga/norte'] })
+    render(<RouterProvider router={league} />)
+    expect(document.title).toBe('Liga · Zona Gol')
+  })
 })
