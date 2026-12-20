@@ -1,0 +1,130 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=block">
+<style>
+body{margin:0;background:transparent;display:flex;flex-wrap:wrap;gap:16px;padding:16px;font-family:Montserrat,sans-serif}
+svg{width:512px;height:512px;display:block}
+text{font-family:Montserrat,sans-serif;font-weight:900}
+</style></head><body>
+
+<!-- Liga Demo Zona Gol -->
+<svg id="liga" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="lg-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C4FF66"/><stop offset=".55" stop-color="#A3FF12"/><stop offset="1" stop-color="#76C000"/></linearGradient>
+    <clipPath id="lg-c"><path d="M256 40 L448 92 V250 C448 368 366 444 256 482 C146 444 64 368 64 250 V92 Z"/></clipPath>
+  </defs>
+  <path d="M256 22 L466 78 V252 C466 382 376 464 256 504 C136 464 46 382 46 252 V78 Z" fill="url(#lg-g)"/>
+  <path d="M256 40 L448 92 V250 C448 368 366 444 256 482 C146 444 64 368 64 250 V92 Z" fill="#080F1A"/>
+  <g clip-path="url(#lg-c)" opacity=".16">
+    <g fill="#A3FF12" transform="rotate(-28 256 256)">
+      <rect x="-200" y="120" width="900" height="22"/><rect x="-200" y="200" width="900" height="22"/><rect x="-200" y="280" width="900" height="22"/><rect x="-200" y="360" width="900" height="22"/>
+    </g>
+  </g>
+  <!-- ball -->
+  <circle cx="256" cy="214" r="84" fill="#F4F7FB"/>
+  <path d="M256 168 l34 25 -13 40 h-42 l-13 -40 z" fill="#080F1A"/>
+  <path d="M256 130 v38 M290 193 l38 -14 M277 233 l22 32 M235 233 l-22 32 M222 193 l-38 -14" stroke="#080F1A" stroke-width="7" stroke-linecap="round"/>
+  <path d="M190 162 l16 -14 M322 162 l-16 -14" stroke="#080F1A" stroke-width="7" stroke-linecap="round"/>
+  <path d="M150 248 C190 320 330 330 372 214" fill="none" stroke="url(#lg-g)" stroke-width="14" stroke-linecap="round"/>
+  <text x="256" y="368" text-anchor="middle" font-size="50" fill="#FFFFFF" letter-spacing="2">LIGA DEMO</text>
+  <text x="256" y="414" text-anchor="middle" font-size="30" fill="#A3FF12" letter-spacing="6">ZONA GOL</text>
+  <g fill="#A3FF12"><path d="M256 70 l7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2z"/></g>
+</svg>
+
+<!-- Águilas FC: navy + gold, wings -->
+<svg id="aguilas" viewBox="0 0 512 512">
+  <path d="M256 22 L466 78 V252 C466 382 376 464 256 504 C136 464 46 382 46 252 V78 Z" fill="#F2B705"/>
+  <path d="M256 42 L446 93 V251 C446 366 366 440 256 478 C146 440 66 366 66 251 V93 Z" fill="#0B1F4B"/>
+  <g fill="#F2B705">
+    <path d="M250 214 C200 150 140 136 92 146 C130 160 150 176 164 196 C130 186 104 190 84 204 C126 210 150 222 166 240 C140 238 118 246 104 262 C160 258 214 262 250 286 Z"/>
+    <path d="M262 214 C312 150 372 136 420 146 C382 160 362 176 348 196 C382 186 408 190 428 204 C386 210 362 222 346 240 C372 238 394 246 408 262 C352 258 298 262 262 286 Z"/>
+    <path d="M256 140 c22 0 36 18 36 38 c0 12 -6 22 -14 28 l22 10 -30 4 -14 22 -14 -22 c-20 -8 -32 -24 -32 -42 c0 -20 16 -38 46 -38z"/>
+  </g>
+  <circle cx="266" cy="172" r="6" fill="#0B1F4B"/>
+  <rect x="98" y="314" width="316" height="62" rx="10" fill="#F2B705"/>
+  <text x="256" y="360" text-anchor="middle" font-size="44" fill="#0B1F4B" letter-spacing="4">ÁGUILAS</text>
+  <text x="256" y="430" text-anchor="middle" font-size="34" fill="#F2B705" letter-spacing="8">FC</text>
+</svg>
+
+<!-- Tigres del Norte: orange + black stripes -->
+<svg id="tigres" viewBox="0 0 512 512">
+  <defs><clipPath id="tg-c"><path d="M256 42 L446 93 V251 C446 366 366 440 256 478 C146 440 66 366 66 251 V93 Z"/></clipPath></defs>
+  <path d="M256 22 L466 78 V252 C466 382 376 464 256 504 C136 464 46 382 46 252 V78 Z" fill="#111111"/>
+  <path d="M256 42 L446 93 V251 C446 366 366 440 256 478 C146 440 66 366 66 251 V93 Z" fill="#F07C00"/>
+  <g clip-path="url(#tg-c)" fill="#111111">
+    <path d="M40 150 C110 170 140 140 180 120 C150 160 120 190 40 200Z"/>
+    <path d="M40 260 C120 270 160 230 200 210 C170 260 120 300 40 310Z"/>
+    <path d="M472 150 C402 170 372 140 332 120 C362 160 392 190 472 200Z"/>
+    <path d="M472 260 C392 270 352 230 312 210 C342 260 392 300 472 310Z"/>
+  </g>
+  <circle cx="256" cy="250" r="96" fill="#111111"/>
+  <circle cx="256" cy="250" r="84" fill="none" stroke="#F07C00" stroke-width="5"/>
+  <text x="256" y="276" text-anchor="middle" font-size="76" fill="#F07C00">TN</text>
+  <path d="M256 92 l10 22 24 3 -18 16 5 24 -21 -12 -21 12 5 -24 -18 -16 24 -3z" fill="#111111"/>
+  <rect x="120" y="372" width="272" height="44" rx="8" fill="#111111"/>
+  <text x="256" y="404" text-anchor="middle" font-size="26" fill="#F07C00" letter-spacing="3">TIGRES · NORTE</text>
+</svg>
+
+<!-- Real Colonia: burgundy + white, crown -->
+<svg id="real" viewBox="0 0 512 512">
+  <circle cx="256" cy="276" r="214" fill="#FFFFFF"/>
+  <circle cx="256" cy="276" r="196" fill="#7A1230"/>
+  <circle cx="256" cy="276" r="150" fill="none" stroke="#FFFFFF" stroke-width="4" opacity=".5"/>
+  <path d="M164 96 l34 46 58 -66 58 66 34 -46 18 100 H146 Z" fill="#E8B23A" stroke="#7A1230" stroke-width="8" stroke-linejoin="round"/>
+  <circle cx="164" cy="92" r="12" fill="#E8B23A"/><circle cx="256" cy="70" r="14" fill="#E8B23A"/><circle cx="348" cy="92" r="12" fill="#E8B23A"/>
+  <text x="256" y="330" text-anchor="middle" font-size="118" fill="#FFFFFF" letter-spacing="-4">RC</text>
+  <path id="rc-arc" d="M118 300 A138 138 0 0 0 394 300" fill="none"/>
+  <text font-size="30" fill="#FFFFFF" letter-spacing="8"><textPath href="#rc-arc" startOffset="50%" text-anchor="middle">REAL COLONIA</textPath></text>
+</svg>
+
+<!-- Deportivo Juárez: red/white vertical stripes -->
+<svg id="juarez" viewBox="0 0 512 512">
+  <defs><clipPath id="dj-c"><path d="M80 60 H432 V270 C432 380 350 450 256 486 C162 450 80 380 80 270 Z"/></clipPath></defs>
+  <path d="M64 44 H448 V272 C448 392 360 468 256 506 C152 468 64 392 64 272 Z" fill="#1A1A1A"/>
+  <g clip-path="url(#dj-c)">
+    <rect x="0" y="0" width="512" height="512" fill="#FFFFFF"/>
+    <g fill="#C8102E"><rect x="80" y="0" width="50" height="512"/><rect x="180" y="0" width="50" height="512"/><rect x="282" y="0" width="50" height="512"/><rect x="382" y="0" width="50" height="512"/></g>
+  </g>
+  <rect x="64" y="44" width="384" height="96" fill="#1A1A1A"/>
+  <text x="256" y="110" text-anchor="middle" font-size="46" fill="#FFFFFF" letter-spacing="3">DEPORTIVO</text>
+  <circle cx="256" cy="290" r="92" fill="#1A1A1A"/>
+  <circle cx="256" cy="290" r="80" fill="#C8102E"/>
+  <text x="256" y="318" text-anchor="middle" font-size="80" fill="#FFFFFF" letter-spacing="-2">DJ</text>
+  <text x="256" y="428" text-anchor="middle" font-size="30" fill="#1A1A1A" letter-spacing="6" stroke="#FFFFFF" stroke-width="8" paint-order="stroke">JUÁREZ</text>
+</svg>
+
+<!-- Atlético Centro: sky blue / white horizontal, round badge -->
+<svg id="atletico" viewBox="0 0 512 512">
+  <defs><clipPath id="ac-c"><circle cx="256" cy="256" r="150"/></clipPath></defs>
+  <circle cx="256" cy="256" r="236" fill="#0E3A66"/>
+  <circle cx="256" cy="256" r="218" fill="#FFFFFF"/>
+  <circle cx="256" cy="256" r="206" fill="#0E3A66"/>
+  <g clip-path="url(#ac-c)">
+    <rect x="0" y="0" width="512" height="512" fill="#FFFFFF"/>
+    <g fill="#4FA3E0"><rect x="0" y="106" width="512" height="44"/><rect x="0" y="194" width="512" height="44"/><rect x="0" y="282" width="512" height="44"/><rect x="0" y="370" width="512" height="44"/></g>
+  </g>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#0E3A66" stroke-width="10"/>
+  <text x="256" y="296" text-anchor="middle" font-size="112" fill="#0E3A66" stroke="#FFFFFF" stroke-width="10" paint-order="stroke" letter-spacing="-4">AC</text>
+  <path id="ac-top" d="M84 256 A172 172 0 0 1 428 256" fill="none"/>
+  <path id="ac-bot" d="M70 256 A186 186 0 0 0 442 256" fill="none"/>
+  <text font-size="34" fill="#FFFFFF" letter-spacing="10"><textPath href="#ac-top" startOffset="50%" text-anchor="middle">ATLÉTICO</textPath></text>
+  <text font-size="34" fill="#FFFFFF" letter-spacing="10"><textPath href="#ac-bot" startOffset="50%" text-anchor="middle">CENTRO</textPath></text>
+  <circle cx="72" cy="256" r="8" fill="#4FA3E0"/><circle cx="440" cy="256" r="8" fill="#4FA3E0"/>
+</svg>
+
+<!-- Halcones United: dark green + silver, swept wing of feathers + monogram -->
+<svg id="halcones" viewBox="0 0 512 512">
+  <path d="M256 20 C340 52 420 52 470 44 V250 C470 380 380 462 256 504 C132 462 42 380 42 250 V44 C92 52 172 52 256 20Z" fill="#C9D1D9"/>
+  <path d="M256 42 C334 70 404 72 450 66 V250 C450 366 370 440 256 480 C142 440 62 366 62 250 V66 C108 72 178 70 256 42Z" fill="#0F5132"/>
+  <g fill="#C9D1D9" transform="translate(0 6)">
+    <path d="M150 250 C170 170 250 110 392 96 C370 112 352 126 340 140 Z"/>
+    <path d="M160 262 C190 196 262 152 384 146 C364 160 348 172 336 186 Z"/>
+    <path d="M172 272 C206 222 270 192 370 194 C352 206 338 218 328 230 Z"/>
+    <path d="M186 280 C222 250 276 236 352 240 C336 250 324 260 316 270 Z"/>
+  </g>
+  <circle cx="256" cy="300" r="0"/>
+  <text x="196" y="246" text-anchor="middle" font-size="0">.</text>
+  <rect x="150" y="300" width="212" height="2" fill="#C9D1D9" opacity=".5"/>
+  <text x="256" y="368" text-anchor="middle" font-size="44" fill="#FFFFFF" letter-spacing="4">HALCONES</text>
+  <text x="256" y="414" text-anchor="middle" font-size="24" fill="#C9D1D9" letter-spacing="12">UNITED</text>
+</svg>
+</body></html>

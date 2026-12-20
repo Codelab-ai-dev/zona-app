@@ -7,14 +7,22 @@
 // league whose slug exists is left alone, so re-running adds only what is
 // missing) and takes the shared demo password from SEED_PASSWORD so no
 // credential lives in the repository.
+//
+// With the default filesystem storage (STORAGE_DIR, no S3 bucket) it also
+// publishes the demo crests under crests/ as league and team logos, at the
+// same paths and URLs (APP_URL/media/...) an upload through the API uses.
+// With S3 the leagues are created without logos.
 package main
 
 import (
 	"context"
+	"embed"
 	"errors"
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -29,6 +37,10 @@ type leagueSpec struct {
 	slug, name, description, tournament string
 	admin, owner                        account
 	teams, colors                       []string
+	// crest and teamCrests name PNGs in crests/ (one per team); empty
+	// means no logo.
+	crest      string
+	teamCrests []string
 	// startDaysAgo sets round 1; rounds are weekly, so a multiple of 7 puts
 	// one round today.
 	startDaysAgo int
@@ -44,6 +56,8 @@ var leagues = []leagueSpec{
 		owner:        account{email: "equipo@zonagol.local", name: "Dueño de Equipo", role: "team_owner"},
 		teams:        []string{"Águilas FC", "Tigres del Norte", "Real Colonia", "Deportivo Juárez", "Atlético Centro", "Halcones United"},
 		colors:       []string{"#1D4ED8", "#F59E0B", "#7C3AED", "#DC2626", "#059669", "#0F172A"},
+		crest:        "liga.png",
+		teamCrests:   []string{"aguilas.png", "tigres.png", "real.png", "juarez.png", "atletico.png", "halcones.png"},
 		startDaysAgo: 21,
 	},
 	{
@@ -85,6 +99,7 @@ func run() error {
 		return err
 	}
 
+	crests := newCrestPublisher()
 	hash, err := session.HashPassword(password)
 	if err != nil {
 		return err
@@ -102,7 +117,7 @@ func run() error {
 				slog.Info("demo league already present; skipping", "slug", spec.slug)
 				continue
 			}
-			if err := seedLeague(ctx, tx, spec, hash); err != nil {
+			if err := seedLeague(ctx, tx, spec, hash, crests); err != nil {
 				return fmt.Errorf("league %s: %w", spec.slug, err)
 			}
 			slog.Info("demo league created", "slug", spec.slug, "admin", spec.admin.email, "owner", spec.owner.email)
@@ -143,7 +158,7 @@ var positions = []string{"Portero", "Defensa", "Defensa", "Defensa", "Medio", "M
 
 var firstNames = []string{"Luis", "Carlos", "Jorge", "Miguel", "Andrés", "Diego", "Raúl", "Iván"}
 
-func seedLeague(ctx context.Context, tx pgx.Tx, spec leagueSpec, passwordHash string) error {
+func seedLeague(ctx context.Context, tx pgx.Tx, spec leagueSpec, passwordHash string, crests *crestPublisher) error {
 	exec := func(q string, args ...any) error {
 		if _, err := tx.Exec(ctx, q, args...); err != nil {
 			return fmt.Errorf("%.60s…: %w", q, err)
@@ -168,6 +183,9 @@ func seedLeague(ctx context.Context, tx pgx.Tx, spec leagueSpec, passwordHash st
 		leagueID, spec.name, spec.slug, spec.description, leagueAdmin.id); err != nil {
 		return err
 	}
+	if err := setLogo(ctx, tx, crests, "league", leagueID, spec.crest); err != nil {
+		return err
+	}
 	if err := exec(`UPDATE public.users SET league_id = $2 WHERE id = ANY($1)`, []uuid.UUID{leagueAdmin.id, owner.id}, leagueID); err != nil {
 		return err
 	}
@@ -189,6 +207,11 @@ func seedLeague(ctx context.Context, tx pgx.Tx, spec leagueSpec, passwordHash st
 			VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 			teamIDs[i], name, fmt.Sprintf("equipo-%d", i+1), leagueID, tournamentID, ownerID, spec.colors[i]); err != nil {
 			return err
+		}
+		if i < len(spec.teamCrests) {
+			if err := setLogo(ctx, tx, crests, "team", teamIDs[i], spec.teamCrests[i]); err != nil {
+				return err
+			}
 		}
 		for j, pos := range positions {
 			birth := time.Date(1995+(i+j)%10, time.Month(1+j), 10+i, 0, 0, 0, 0, time.UTC)
@@ -268,6 +291,65 @@ func scoreGoals(ctx context.Context, tx pgx.Tx, matchID, teamID uuid.UUID, goals
 			matchID, teamID, jersey); err != nil {
 			return fmt.Errorf("goals: %w", err)
 		}
+	}
+	return nil
+}
+
+//go:embed crests/*.png
+var crestFiles embed.FS
+
+// crestPublisher copies demo crests into the public storage volume. It is a
+// no-op (dir == "") unless the API stores files on local disk.
+type crestPublisher struct {
+	dir     string // STORAGE_DIR/public
+	baseURL string // APP_URL/media
+}
+
+func newCrestPublisher() *crestPublisher {
+	dir := os.Getenv("STORAGE_DIR")
+	s3 := os.Getenv("S3_BUCKET") != "" && os.Getenv("S3_ACCESS_KEY_ID") != "" && os.Getenv("S3_SECRET_ACCESS_KEY") != ""
+	if dir == "" || s3 {
+		slog.Info("demo crests skipped: storage is not the local filesystem")
+		return &crestPublisher{}
+	}
+	appURL := strings.TrimRight(os.Getenv("APP_URL"), "/")
+	if appURL == "" {
+		appURL = "http://localhost:5173" // the API's default
+	}
+	return &crestPublisher{dir: filepath.Join(dir, "public"), baseURL: appURL + "/media"}
+}
+
+// publish writes the crest as scope/scopeID/<uuid>.png (the key format the
+// storage service generates) and returns its public URL, or "" when crests
+// are disabled.
+func (p *crestPublisher) publish(scope string, scopeID uuid.UUID, file string) (string, error) {
+	if p.dir == "" || file == "" {
+		return "", nil
+	}
+	data, err := crestFiles.ReadFile("crests/" + file)
+	if err != nil {
+		return "", fmt.Errorf("crest %s: %w", file, err)
+	}
+	key := fmt.Sprintf("%s/%s/%s.png", scope, scopeID, uuid.New())
+	path := filepath.Join(p.dir, filepath.FromSlash(key))
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		return "", fmt.Errorf("crest %s: %w", file, err)
+	}
+	if err := os.WriteFile(path, data, 0o640); err != nil {
+		return "", fmt.Errorf("crest %s: %w", file, err)
+	}
+	return p.baseURL + "/" + key, nil
+}
+
+// setLogo publishes the crest and stores its URL as the league or team logo.
+func setLogo(ctx context.Context, tx pgx.Tx, crests *crestPublisher, scope string, id uuid.UUID, file string) error {
+	url, err := crests.publish(scope, id, file)
+	if err != nil || url == "" {
+		return err
+	}
+	table := map[string]string{"league": "public.leagues", "team": "public.teams"}[scope]
+	if _, err := tx.Exec(ctx, "UPDATE "+table+" SET logo = $2 WHERE id = $1", id, url); err != nil {
+		return fmt.Errorf("%s logo: %w", scope, err)
 	}
 	return nil
 }
