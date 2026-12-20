@@ -1,13 +1,9 @@
-import { Calendar, Shield, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { EmptyState, QueryState } from '@/components/states'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useLeagueBySlug } from '@/features/leagues/api'
-import { initials } from '@/features/leagues/leagues-page'
 
 import { useDiscipline, useStandings, useTeamsByLeague, useTopScorers, useTournament, useTournamentMatches } from '../api'
 import { formatDate, tournamentLayout, tournamentStatus, type TournamentLayout } from '../format'
@@ -17,7 +13,8 @@ import type { TeamLookup } from './match-list'
 import { PlayoffBracket } from './playoff-bracket'
 import { RoundsTab } from './rounds-tab'
 import { TeamsTab } from './teams-tab'
-import { HeroCard, PublicPage, panelClass, tabTriggerClass } from './public-shell'
+import { Crest, HeroStats, PageHero, PublicPage } from './public-shell'
+import { StatusPill } from './status-pill'
 import { DisciplineTable, StandingsTable, TopScorersTable } from './stats-tables'
 
 const GOLEADORES = { value: 'top-scorers', label: 'Goleadores' }
@@ -26,16 +23,6 @@ const TABS: Record<TournamentLayout, Array<{ value: string; label: string }>> = 
   league: [{ value: 'standings', label: 'Posiciones' }, { value: 'matches', label: 'Partidos' }, { value: 'rounds', label: 'Jornadas' }, { value: 'teams', label: 'Equipos' }, GOLEADORES, DISCIPLINA],
   group_knockout: [{ value: 'groups', label: 'Grupos' }, { value: 'knockout', label: 'Eliminación' }, { value: 'matches', label: 'Partidos' }, { value: 'teams', label: 'Equipos' }, GOLEADORES, DISCIPLINA],
   knockout: [{ value: 'knockout', label: 'Eliminación' }, { value: 'matches', label: 'Partidos' }, { value: 'teams', label: 'Equipos' }, GOLEADORES, DISCIPLINA],
-}
-
-function Tile({ icon, value, label }: { icon: React.ReactNode; value: string | number; label: string }) {
-  return (
-    <div className={`${panelClass} p-2 text-center md:p-4`}>
-      <div className="mx-auto mb-1 flex justify-center md:mb-2">{icon}</div>
-      <p className="text-lg font-bold text-white md:text-2xl">{value}</p>
-      <span className="text-[10px] text-gray-500 md:text-xs">{label}</span>
-    </div>
-  )
 }
 
 export function TournamentDetailPage() {
@@ -64,47 +51,52 @@ export function TournamentDetailPage() {
   const tabs = TABS[layout]
   const activeTab = chosenTab && tabs.some((x) => x.value === chosenTab) ? chosenTab : (tabs[0]?.value ?? 'standings')
   const lg = league.data
-  const iconCls = 'size-4 md:size-5'
+  const played = matches.data?.data.filter((m) => m.status === 'finished') ?? []
+  const goals = played.reduce((n, m) => n + m.home_score + m.away_score, 0)
 
   return (
-    <PublicPage back={{ to: `/liga/${slug}`, label: 'Torneos' }}>
-      <HeroCard>
-        <div className="flex flex-col items-center gap-4 md:flex-row">
-          <Avatar className="size-16 border-2 border-gol-500/30 shadow-lg shadow-gol-500/20 md:size-20">
-            {lg?.logo && <AvatarImage src={lg.logo} alt="" className="object-cover" />}
-            <AvatarFallback aria-hidden="true" className="gol-gradient text-xl font-bold text-slate-950">
-              {initials(lg?.name ?? 'Liga')}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1 text-center md:text-left">
-            <h1 className="mb-1 text-xl font-bold text-white md:text-2xl">{t?.name ?? 'Torneo'}</h1>
-            {t && (
-              <p className="mb-2 text-sm text-gray-400">
-                {formatDate(t.start_date)} - {formatDate(t.end_date)}
-              </p>
-            )}
-            <div className="flex items-center justify-center gap-2 md:justify-start">
-              <Badge asChild className="border-gol-500/30 bg-gol-500/20 text-xs text-gol-400">
-                <Link to={`/liga/${slug}`}>{lg?.name ?? 'Volver a la liga'}</Link>
-              </Badge>
-            </div>
-          </div>
+    <PublicPage trail={[{ to: `/liga/${slug}`, label: lg?.name ?? 'Liga' }]}>
+      <PageHero
+        crest={<Crest name={lg?.name ?? 'Liga'} logo={lg?.logo} className="size-16 rounded-2xl md:size-20" />}
+        eyebrow={
+          <span className="flex flex-wrap items-center gap-2">
+            <span>{lg?.name ?? 'Liga'}</span>
+            {t && <StatusPill status={tournamentStatus(t.start_date, t.end_date)} />}
+          </span>
+        }
+        title={t?.name ?? 'Torneo'}
+        aside={
+          <HeroStats
+            items={[
+              { label: 'Equipos', value: teams.size },
+              { label: 'Jugados', value: matches.data ? `${played.length}/${matches.data.data.length}` : '–' },
+              { label: 'Goles', value: matches.data ? goals : '–' },
+            ]}
+          />
+        }
+      >
+        {t && (
+          <p>
+            {formatDate(t.start_date)} - {formatDate(t.end_date)}
+          </p>
+        )}
+        {tournament.isError && <p role="alert" className="mt-2 text-sm text-red-400">No se pudo cargar el torneo.</p>}
+      </PageHero>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-5 w-full gap-5 md:mt-7">
+        <div className="sticky top-14 z-20 -mx-4 bg-slate-950/85 px-4 py-2 backdrop-blur-md sm:mx-0 sm:rounded-2xl sm:px-0">
+          <TabsList className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {tabs.map((x) => (
+              <TabsTrigger
+                key={x.value}
+                value={x.value}
+                className="h-9 flex-none shrink-0 rounded-xl px-4 text-sm font-medium text-slate-400 transition-colors hover:text-white data-[state=active]:bg-gol-400 data-[state=active]:font-semibold data-[state=active]:text-slate-950 data-[state=active]:shadow-none sm:flex-1"
+              >
+                {x.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </div>
-        {tournament.isError && <p role="alert" className="mt-3 text-sm text-red-400">No se pudo cargar el torneo.</p>}
-      </HeroCard>
-
-      <div className="my-4 grid grid-cols-3 gap-2 md:my-6 md:gap-4">
-        <Tile icon={<Shield className={`${iconCls} text-blue-400`} aria-hidden="true" />} value={teams.size} label="Equipos" />
-        <Tile icon={<Calendar className={`${iconCls} text-purple-400`} aria-hidden="true" />} value={matches.data?.data.length ?? 0} label="Partidos" />
-        <Tile icon={<Trophy className={`${iconCls} text-yellow-400`} aria-hidden="true" />} value={t ? tournamentStatus(t.start_date, t.end_date) : '-'} label="Estado" />
-      </div>
-
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-4">
-        <TabsList className="flex h-auto w-full flex-wrap gap-1 rounded-xl border border-white/10 bg-slate-800/50 p-1">
-          {tabs.map((x) => (
-            <TabsTrigger key={x.value} value={x.value} className={`${tabTriggerClass} min-w-[40%] sm:min-w-0`}>{x.label}</TabsTrigger>
-          ))}
-        </TabsList>
 
         <TabsContent value="standings" className="min-h-[300px]">
           <QueryState query={standings} loadingLabel="Cargando tabla…" isEmpty={(res) => res.data.length === 0} empty={<EmptyState title="Aún no hay tabla de posiciones" />}>

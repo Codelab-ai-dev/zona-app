@@ -42,15 +42,19 @@ describe('TournamentDetailPage by format', () => {
     expect(tabNames()).toEqual(['Posiciones', 'Partidos', 'Jornadas', 'Equipos', 'Goleadores', 'Disciplina'])
   })
 
-  it('league: Jornadas shows the chosen round only', async () => {
+  it('league: Jornadas opens on the round in play and shows the chosen round only', async () => {
     const { user } = render('league')
     await user.click(await screen.findByRole('tab', { name: 'Jornadas' }))
-    expect(await screen.findByText('Tigres FC 3, Leones United 1. Finalizado. 1/2/2024')).toBeInTheDocument()
-    expect(screen.queryByText(/Programado/)).not.toBeInTheDocument()
-    await user.click(screen.getByRole('combobox', { name: 'Seleccionar Jornada' }))
-    await user.click(await screen.findByRole('option', { name: 'Jornada 6' }))
+    // Round 5 is finished, so the picker opens on round 6.
     expect(await screen.findByText('Leones United contra Tigres FC. Programado. 8/2/2024')).toBeInTheDocument()
     expect(screen.queryByText(/Finalizado\. 1\/2/)).not.toBeInTheDocument()
+    const picker = screen.getByRole('group', { name: 'Seleccionar Jornada' })
+    expect(within(picker).getByRole('button', { name: 'Jornada 6' })).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(within(picker).getByRole('button', { name: 'Jornada 5' }))
+    expect(await screen.findByText('Tigres FC 3, Leones United 1. Finalizado. 1/2/2024')).toBeInTheDocument()
+    expect(screen.queryByText(/Programado/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Jornada anterior' })).toBeDisabled()
   })
 
   it('league: Equipos links every team to its page', async () => {

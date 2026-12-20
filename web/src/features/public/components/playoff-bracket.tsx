@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { formatDate } from '../format'
 import type { Match } from '../types'
 import type { TeamLookup } from './match-list'
-import { panelClass } from './public-shell'
+import { Crest, panelClass } from './public-shell'
 
 const ROUNDS: Array<{ key: string; label: string }> = [
   { key: 'round_of_16', label: 'Octavos de Final' },
@@ -28,7 +28,7 @@ export function PlayoffBracket({ matches, teams }: { matches: Match[]; teams: Te
         if (round.length === 0) return null
         return (
           <section key={key} aria-labelledby={`bracket-${key}`} className="space-y-3">
-            <h3 id={`bracket-${key}`} className="text-lg font-semibold text-white">{label}</h3>
+            <h3 id={`bracket-${key}`} className="font-display text-lg font-bold text-white">{label}</h3>
             <ul className="grid gap-2 md:grid-cols-2">
               {round.map((m) => (
                 <li key={m.id}>
@@ -44,24 +44,35 @@ export function PlayoffBracket({ matches, teams }: { matches: Match[]; teams: Te
 }
 
 function BracketMatch({ match, teams }: { match: Match; teams: TeamLookup }) {
-  const home = teams.get(match.home_team_id)?.name ?? 'Por definir'
-  const away = teams.get(match.away_team_id)?.name ?? 'Por definir'
+  const home = teams.get(match.home_team_id)
+  const away = teams.get(match.away_team_id)
   const showScore = match.status === 'finished' || match.status === 'in_progress'
+  const finished = match.status === 'finished'
+  const sides = [
+    { team: home, score: match.home_score, won: finished && match.home_score > match.away_score },
+    { team: away, score: match.away_score, won: finished && match.away_score > match.home_score },
+  ]
   return (
-    <div className={`${panelClass} p-3`}>
-      {match.leg && <p className="mb-1 text-xs font-medium text-gray-400">{LEG_LABEL[match.leg as keyof typeof LEG_LABEL]}</p>}
-      <div className="flex items-center justify-between gap-3">
-        <span className="min-w-0 flex-1 truncate text-sm font-medium text-white">{home}</span>
-        <span className="text-lg font-bold text-gol-400">
-          {showScore ? `${match.home_score} - ${match.away_score}` : <span className="text-sm text-gray-400">vs</span>}
+    <div className={`${panelClass} overflow-hidden`}>
+      <div className="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-2 text-xs text-slate-500">
+        <span>
+          {match.leg && <span className="mr-1.5 font-medium text-slate-300">{LEG_LABEL[match.leg as keyof typeof LEG_LABEL]}</span>}
+          {formatDate(match.match_date)}
+          {match.match_time ? ` · ${match.match_time.slice(0, 5)}` : ''}
         </span>
-        <span className="min-w-0 flex-1 truncate text-right text-sm font-medium text-white">{away}</span>
-      </div>
-      <div className="mt-2 flex items-center justify-between text-xs text-gray-400">
-        <span>{formatDate(match.match_date)}{match.match_time ? ` · ${match.match_time.slice(0, 5)}` : ''}</span>
-        {match.status === 'in_progress' && <Badge className="border-0 bg-gol-500/20 text-[10px] text-gol-400">En vivo</Badge>}
+        {match.status === 'in_progress' && <Badge className="border-0 bg-gol-400/15 text-[10px] text-gol-300">En vivo</Badge>}
         {match.field_number ? <span>Cancha {match.field_number}</span> : null}
       </div>
+      <ul>
+        {sides.map(({ team, score, won }, i) => (
+          <li key={i} className={`flex items-center gap-3 px-4 py-2.5 ${won ? 'bg-gol-400/[0.06]' : ''}`}>
+            <Crest name={team?.name ?? '?'} logo={team?.logo} solid={false} className="size-7 rounded-full" />
+            <span className={`min-w-0 flex-1 truncate text-sm font-medium ${won ? 'text-white' : finished ? 'text-slate-400' : 'text-white'}`}>{team?.name ?? 'Por definir'}</span>
+            <span className={`tabular font-display text-lg font-bold ${won ? 'text-gol-400' : 'text-slate-300'}`}>{showScore ? score : '–'}</span>
+          </li>
+        ))}
+      </ul>
+      {showScore && <p className="sr-only">{`${match.home_score} - ${match.away_score}`}</p>}
     </div>
   )
 }

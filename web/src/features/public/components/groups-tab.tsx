@@ -1,7 +1,6 @@
 import { EmptyState } from '@/components/states'
 
 import type { Standing, Team } from '../types'
-import { panelClass } from './public-shell'
 import { StandingsTable } from './stats-tables'
 
 interface GroupsTabProps {
@@ -36,12 +35,12 @@ export function GroupsTab({ standings, teams, advancing }: GroupsTabProps) {
       {names.map((name) => {
         const rows = groups.get(name) ?? []
         return (
-          <section key={name} aria-labelledby={`group-${name}`} className={`${panelClass} overflow-hidden`}>
-            <div className="flex items-center gap-3 border-b border-white/10 bg-slate-800/50 p-3 md:p-4">
-              <span aria-hidden="true" className="flex size-9 items-center justify-center rounded-lg bg-gol-500/20 font-bold text-gol-400">{name}</span>
+          <section key={name} aria-labelledby={`group-${name}`} className="space-y-3">
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-xl gol-gradient font-display text-lg font-extrabold text-slate-950">{name}</span>
               <div>
-                <h3 id={`group-${name}`} className="text-lg font-semibold text-white">Grupo {name}</h3>
-                <p className="text-xs text-gray-400">
+                <h3 id={`group-${name}`} className="font-display text-lg font-bold text-white">Grupo {name}</h3>
+                <p className="text-xs text-slate-400">
                   {rows.length} equipos{advancing ? ` • Top ${advancing} avanzan` : ''}
                 </p>
               </div>
@@ -51,7 +50,7 @@ export function GroupsTab({ standings, teams, advancing }: GroupsTabProps) {
         )
       })}
       {ungrouped.length > 0 && (
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-slate-400">
           {ungrouped.length} equipos aún sin grupo asignado.
         </p>
       )}
