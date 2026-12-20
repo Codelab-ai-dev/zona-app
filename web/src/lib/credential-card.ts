@@ -16,6 +16,8 @@ export interface CredentialCardData {
   teamLogo?: string
   /** Serialized QR <svg>. */
   qrSvg: string
+  /** Line under the team name; coaching staff use "CUERPO TÉCNICO". */
+  badge?: string
 }
 
 export function escapeHtml(value: string | number): string {
@@ -136,7 +138,7 @@ export function credentialCardHtml(card: CredentialCardData): string {
     <div class="crest">${logoHtml}</div>
     <div class="team">
       <h3 class="team-name display">${escapeHtml(card.teamName.toUpperCase())}</h3>
-      <p class="badge">CREDENCIAL OFICIAL</p>
+      <p class="badge">${escapeHtml(card.badge ?? 'CREDENCIAL OFICIAL')}</p>
     </div>
     <img class="brand" src="${brand}" alt="Zona Gol" />
   </div>

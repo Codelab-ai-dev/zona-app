@@ -244,7 +244,7 @@ function CredentialCard({ cardRef, qrRef, player, teamName, teamLogo, qrData, sh
             {teamName.toUpperCase()}
           </h3>
           <p className="m-0 text-[8.5px] font-bold uppercase tracking-[0.18em]" style={{ color: GREEN }}>
-            Credencial oficial
+            {showJersey ? 'Credencial oficial' : 'Cuerpo técnico'}
           </p>
         </div>
         <img src="/brand/zona-gol-simbolo.svg" alt="Zona Gol" className="h-6 w-auto shrink-0" />
