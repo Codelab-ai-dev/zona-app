@@ -6,6 +6,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 
+import { OfflineBanner } from '@/app/pwa/offline-banner'
 import { router } from '@/app/router'
 import { Toaster } from '@/components/ui/sonner'
 import { AuthProvider } from '@/lib/auth/auth-context'
@@ -22,6 +23,7 @@ createRoot(root).render(
         <AuthProvider>
           <RouterProvider router={router} />
           <Toaster richColors closeButton />
+          <OfflineBanner />
         </AuthProvider>
       </QueryClientProvider>
     </ThemeProvider>
