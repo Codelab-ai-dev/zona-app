@@ -11,13 +11,13 @@ function Box({ label, value, tone = 'text-white', box = 'border-white/10 bg-slat
   return (
     <div className={`rounded-lg border p-2 text-center ${box}`}>
       <p className={`font-bold ${small ? 'text-sm md:text-base' : 'text-lg md:text-xl'} ${tone}`}>{value}</p>
-      <p className="text-[10px] text-gray-500">{label}</p>
+      <p className="text-[10px] text-slate-500">{label}</p>
     </div>
   )
 }
 
 const green = 'border-gol-500/20 bg-gol-500/10'
-const blue = 'border-blue-500/20 bg-blue-500/10'
+const plain = 'border-slate-700 bg-slate-800/60'
 
 export function PlayerDetailDialog({ player, onClose }: { player: TeamPlayerStats | null; onClose: () => void }) {
   return (
@@ -36,10 +36,10 @@ export function PlayerDetailDialog({ player, onClose }: { player: TeamPlayerStat
                     <span className="text-base md:text-lg">{player.name}</span>
                     <Badge className="border-0 bg-gol-500/20 text-gol-400">#{player.jersey_number}</Badge>
                   </div>
-                  <p className="text-xs font-normal text-gray-400 md:text-sm">{player.position || '-'}</p>
+                  <p className="text-xs font-normal text-slate-400 md:text-sm">{player.position || '-'}</p>
                 </div>
               </DialogTitle>
-              <DialogDescription className="text-xs text-gray-500">Estadísticas del jugador</DialogDescription>
+              <DialogDescription className="text-xs text-slate-500">Estadísticas del jugador</DialogDescription>
             </DialogHeader>
 
             <div className="mt-3 space-y-4">
@@ -50,11 +50,11 @@ export function PlayerDetailDialog({ player, onClose }: { player: TeamPlayerStat
                 </div>
                 <dl className="grid grid-cols-2 gap-3">
                   <div>
-                    <dt className="text-[10px] text-gray-500">Posición</dt>
+                    <dt className="text-[10px] text-slate-500">Posición</dt>
                     <dd className="text-xs text-white">{player.position || '-'}</dd>
                   </div>
                   <div>
-                    <dt className="text-[10px] text-gray-500">Número</dt>
+                    <dt className="text-[10px] text-slate-500">Número</dt>
                     <dd className="text-xs font-bold text-gol-400">#{player.jersey_number}</dd>
                   </div>
                 </dl>
@@ -62,14 +62,14 @@ export function PlayerDetailDialog({ player, onClose }: { player: TeamPlayerStat
 
               <section>
                 <div className="mb-2 flex items-center gap-2">
-                  <Trophy className="size-4 text-yellow-400" aria-hidden="true" />
+                  <Trophy className="size-4 text-gol-300" aria-hidden="true" />
                   <h3 className="text-sm font-medium text-white">Estadísticas</h3>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <Box label="PJ" value={player.matches_played} />
                   <Box label="Goles" value={player.goals} tone="text-gol-400" box={green} />
-                  <Box label="Asist." value={player.assists} tone="text-blue-400" box={blue} />
-                  <Box label="TA" value={player.yellow_cards} tone="text-yellow-400" box="border-yellow-500/20 bg-yellow-500/10" />
+                  <Box label="Asist." value={player.assists} tone="text-white" box={plain} />
+                  <Box label="TA" value={player.yellow_cards} tone="text-yellow-300" box="border-slate-700 bg-slate-800/60" />
                   <Box label="TR" value={player.red_cards} tone="text-red-400" box="border-red-500/20 bg-red-500/10" />
                   <Box label="Min" value={`${player.minutes_played}'`} />
                 </div>
@@ -83,7 +83,7 @@ export function PlayerDetailDialog({ player, onClose }: { player: TeamPlayerStat
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     <Box small label="G/Partido" value={(player.goals / player.matches_played).toFixed(2)} tone="text-gol-400" box={green} />
-                    <Box small label="A/Partido" value={(player.assists / player.matches_played).toFixed(2)} tone="text-blue-400" box={blue} />
+                    <Box small label="A/Partido" value={(player.assists / player.matches_played).toFixed(2)} tone="text-white" box={plain} />
                     <Box small label="Min/Partido" value={`${Math.round(player.minutes_played / player.matches_played)}'`} />
                   </div>
                 </section>

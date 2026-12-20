@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 
 import { QueryState } from '@/components/states'
-import { Badge } from '@/components/ui/badge'
 
 import { useTeamMatches, useTeamsByLeague } from '../api'
 import { formatDate } from '../format'
@@ -19,7 +18,7 @@ export function outcomeFor(match: Match, teamId: string): Outcome | null {
   return { letter: 'E', label: 'Empate' }
 }
 
-const OUTCOME = { G: 'bg-gol-500/20 text-gol-400', E: 'bg-yellow-500/20 text-yellow-400', P: 'bg-red-500/20 text-red-400' }
+const OUTCOME = { G: 'bg-gol-400 text-slate-950', E: 'bg-slate-600 text-white', P: 'bg-red-500 text-white' }
 
 const STATUS_LABEL: Partial<Record<Match['status'], string>> = {
   scheduled: 'Programado',
@@ -50,44 +49,44 @@ export function TeamMatches({ team }: { team: Team }) {
       query={matches}
       loadingLabel="Cargando partidos…"
       isEmpty={(res) => res.data.length === 0}
-      empty={<p className="text-sm text-gray-400">Aún no hay partidos publicados.</p>}
+      empty={<p className="text-sm text-slate-400">Aún no hay partidos publicados.</p>}
     >
       {(res) => (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-slate-800">
           {latestMatches(res.data, 5).map((match) => {
             const home = names.get(match.home_team_id) ?? 'Local'
             const away = names.get(match.away_team_id) ?? 'Visitante'
             const outcome = outcomeFor(match, team.id)
             const shown = match.status === 'finished' || match.status === 'in_progress'
+            const side = (id: string, name: string) => (
+              <span className={id === team.id ? 'font-semibold text-white' : 'text-slate-300'}>{name}</span>
+            )
             return (
-              <li key={match.id}>
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/5 bg-slate-700/30 p-3 text-white md:p-4">
-                    <p className="text-sm">
-                      <span className="font-semibold">{home}</span>{' '}
-                      {shown ? (
-                        <span className="mx-1 text-xl font-bold">
-                          {match.home_score} - {match.away_score}
-                        </span>
-                      ) : (
-                        <span className="mx-1 text-gray-400">vs</span>
-                      )}{' '}
-                      <span className="font-semibold">{away}</span>
-                    </p>
-                    <div className="flex items-center gap-2 text-xs text-gray-400">
-                      <time dateTime={match.match_date}>{formatDate(match.match_date)}</time>
-                      {outcome ? (
-                        <Badge className={`border-0 ${OUTCOME[outcome.letter]}`}>
-                          <span aria-hidden="true">{outcome.letter}</span>
-                          <span className="sr-only">{outcome.label}</span>
-                          <span aria-hidden="true" className="hidden sm:inline">
-                            {' '}
-                            {outcome.label}
-                          </span>
-                        </Badge>
-                      ) : (
-                        <Badge className="border-0 bg-blue-500/20 text-blue-400">{STATUS_LABEL[match.status]}</Badge>
-                      )}
-                    </div>
+              <li key={match.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                {outcome ? (
+                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg font-display text-sm font-bold ${OUTCOME[outcome.letter]}`} title={outcome.label}>
+                    <span aria-hidden="true">{outcome.letter}</span>
+                  </span>
+                ) : (
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-700 text-[10px] text-slate-500" aria-hidden="true">vs</span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm leading-snug">
+                    {side(match.home_team_id, home)}{' '}
+                    {shown ? (
+                      <span className="tabular mx-1 font-display font-bold text-white">
+                        {match.home_score} - {match.away_score}
+                      </span>
+                    ) : (
+                      <span className="mx-1 text-slate-500">vs</span>
+                    )}{' '}
+                    {side(match.away_team_id, away)}
+                  </p>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+                    <time dateTime={match.match_date}>{formatDate(match.match_date)}</time>
+                    <span aria-hidden="true">·</span>
+                    {outcome ? <span>{outcome.label}</span> : <span className="text-gol-300">{STATUS_LABEL[match.status]}</span>}
+                  </p>
                 </div>
               </li>
             )

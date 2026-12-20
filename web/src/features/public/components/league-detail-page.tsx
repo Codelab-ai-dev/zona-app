@@ -1,22 +1,14 @@
-import { ArrowRight, Calendar, Trophy, Users } from 'lucide-react'
+import { ArrowRight, Shield, Swords, Trophy } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
 import { EmptyState, QueryState } from '@/components/states'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { useLeagueBySlug } from '@/features/leagues/api'
-import { initials } from '@/features/leagues/leagues-page'
 import type { Tournament, TournamentFormat } from '@/features/leagues/types'
 
 import { useStandings, useTournamentMatches, useTournamentsByLeague } from '../api'
 import { formatDate, tournamentStatus, type TournamentStatus } from '../format'
-import { HeroCard, PublicPage } from './public-shell'
-
-const STATUS_CLASS: Record<TournamentStatus, string> = {
-  Finalizado: 'border-gray-500/30 bg-gray-500/20 text-gray-400',
-  'En Curso': 'border-gol-500/30 bg-gol-500/20 text-gol-400',
-  Próximamente: 'border-blue-500/30 bg-blue-500/20 text-blue-400',
-}
+import { Crest, PageHero, PublicPage, SectionHeading } from './public-shell'
+import { StatusPill } from './status-pill'
 
 const FORMAT_LABEL: Record<TournamentFormat, string> = {
   league: 'Liga',
@@ -24,47 +16,60 @@ const FORMAT_LABEL: Record<TournamentFormat, string> = {
   group_knockout: 'Grupos y eliminación',
 }
 
+/** Running tournaments first, then upcoming, then finished (newest first inside each). */
+const ORDER: Record<TournamentStatus, number> = { 'En Curso': 0, Próximamente: 1, Finalizado: 2 }
+
+function sortTournaments(list: Tournament[]): Tournament[] {
+  return [...list].sort(
+    (a, b) =>
+      ORDER[tournamentStatus(a.start_date, a.end_date)] - ORDER[tournamentStatus(b.start_date, b.end_date)] ||
+      b.start_date.localeCompare(a.start_date),
+  )
+}
+
 export function LeagueDetailPage() {
   const { slug } = useParams<{ slug: string }>()
   const league = useLeagueBySlug(slug ?? '')
   const tournaments = useTournamentsByLeague(league.data?.id)
+  const running = tournaments.data?.data.filter((t) => tournamentStatus(t.start_date, t.end_date) === 'En Curso').length
 
   return (
-    <PublicPage>
+    <PublicPage trail={league.data ? [{ to: `/liga/${league.data.slug}`, label: league.data.name }] : undefined}>
       {!league.data && <h1 className="sr-only">Liga</h1>}
       <QueryState query={league} loadingLabel="Cargando liga…">
         {(leagueData) => (
-          <div className="space-y-6">
-            <HeroCard>
-              <div className="flex flex-col items-center gap-5 md:flex-row">
-                <div className="relative shrink-0">
-                  <div className="absolute inset-0 rounded-full bg-gol-500/20 blur-lg" />
-                  <Avatar className="relative size-20 border-2 border-gol-500/30 shadow-lg shadow-gol-500/20 md:size-24">
-                    {leagueData.logo && <AvatarImage src={leagueData.logo} alt="" className="object-cover" />}
-                    <AvatarFallback aria-hidden="true" className="gol-gradient text-xl font-bold text-slate-950 md:text-2xl">
-                      {initials(leagueData.name)}
-                    </AvatarFallback>
-                  </Avatar>
-                </div>
-                <div className="min-w-0 flex-1 text-center md:text-left">
-                  <h1 className="mb-1 text-2xl font-bold text-white md:text-3xl">{leagueData.name}</h1>
-                  {leagueData.description && <p className="mb-3 line-clamp-2 text-sm text-gray-400">{leagueData.description}</p>}
-                  <div className="flex items-center justify-center gap-2 md:justify-start">
-                    <Badge className="border-emerald-500/30 bg-emerald-500/20 px-2 py-0.5 text-xs text-emerald-400">Liga Activa</Badge>
-                    <span className="text-xs text-gray-500">/{leagueData.slug}</span>
-                  </div>
-                </div>
-              </div>
-            </HeroCard>
+          <div className="space-y-8">
+            <PageHero
+              crest={<Crest name={leagueData.name} logo={leagueData.logo} className="size-16 rounded-2xl shadow-lg md:size-24 md:rounded-3xl" />}
+              eyebrow={
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-1.5 rounded-full bg-gol-400" aria-hidden="true" />
+                  Liga activa
+                </span>
+              }
+              title={leagueData.name}
+              aside={
+                tournaments.data && (
+                  <dl className="flex gap-3">
+                    <div className="flex flex-col-reverse rounded-2xl border border-slate-800 bg-slate-950/60 px-5 py-3 text-center backdrop-blur">
+                      <dt className="text-[11px] uppercase tracking-wide text-slate-500">Torneos</dt>
+                      <dd className="tabular font-display text-2xl font-bold text-white">{tournaments.data.data.length}</dd>
+                    </div>
+                    <div className="flex flex-col-reverse rounded-2xl border border-gol-400/30 bg-gol-400/10 px-5 py-3 text-center">
+                      <dt className="text-[11px] uppercase tracking-wide text-gol-300/70">En curso</dt>
+                      <dd className="tabular font-display text-2xl font-bold text-gol-300">{running}</dd>
+                    </div>
+                  </dl>
+                )
+              }
+            >
+              {leagueData.description && <p className="line-clamp-2 max-w-xl">{leagueData.description}</p>}
+            </PageHero>
 
             <section aria-labelledby="tournaments-title">
-              <div className="mb-5 flex items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <Trophy className="size-5 text-gol-500" aria-hidden="true" />
-                  <h2 id="tournaments-title" className="text-xl font-bold text-white md:text-2xl">Torneos</h2>
-                </div>
-                <div className="h-px flex-1 bg-gradient-to-r from-gol-500/50 to-transparent" />
-              </div>
+              <SectionHeading id="tournaments-title" icon={<Trophy />} count={tournaments.data?.data.length}>
+                Torneos
+              </SectionHeading>
               <QueryState
                 query={tournaments}
                 loadingLabel="Cargando torneos…"
@@ -72,8 +77,8 @@ export function LeagueDetailPage() {
                 empty={<EmptyState title="Esta liga aún no tiene torneos" description="Los torneos aparecerán aquí cuando se creen" />}
               >
                 {(res) => (
-                  <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {res.data.map((t) => (
+                  <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {sortTournaments(res.data).map((t) => (
                       <li key={t.id}>
                         <TournamentCard tournament={t} leagueSlug={leagueData.slug} />
                       </li>
@@ -93,48 +98,58 @@ function TournamentCard({ tournament, leagueSlug }: { tournament: Tournament; le
   const status = tournamentStatus(tournament.start_date, tournament.end_date)
   // Counts come from the public endpoints (same cache as the tournament page); matches are only the published ones.
   const teamsCount = useStandings(tournament.id).data?.data.length
-  const matchesCount = useTournamentMatches(tournament.id).data?.data.length
+  const matches = useTournamentMatches(tournament.id).data?.data
+  const played = matches?.filter((m) => m.status === 'finished').length ?? 0
+  const pct = matches?.length ? Math.round((played / matches.length) * 100) : 0
+  const live = status === 'En Curso'
+
   return (
     <Link
       to={`/liga/${leagueSlug}/torneo/${tournament.id}`}
-      className="group relative block h-full overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-slate-800/80 to-slate-900/80 p-5 shadow-lg transition-all duration-300 hover:border-gol-500/30 hover:shadow-xl hover:shadow-gol-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gol-400"
+      className={`group relative flex h-full flex-col overflow-hidden rounded-[22px] border bg-slate-900 p-5 transition duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gol-400 motion-reduce:hover:translate-y-0 ${
+        live ? 'border-gol-400/30 hover:border-gol-400/60' : 'border-slate-800 hover:border-slate-700'
+      }`}
     >
-      <div className="absolute right-0 top-0 h-16 w-16 bg-gradient-to-bl from-gol-500/10 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
-      <div className="relative">
-        <div className="mb-3 flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <h3 className="truncate text-base font-semibold text-white transition-colors group-hover:text-gol-400">{tournament.name}</h3>
-            <p className="mt-0.5 text-xs text-gray-500">
-              {formatDate(tournament.start_date)} - {formatDate(tournament.end_date)}
-            </p>
-          </div>
-          <Badge className={`shrink-0 text-xs ${STATUS_CLASS[status]}`}>{status}</Badge>
+      {live && <div aria-hidden="true" className="gol-stripes absolute inset-0 [mask-image:linear-gradient(to_left,black,transparent_70%)]" />}
+      <div className="relative flex flex-1 flex-col">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <StatusPill status={status} />
+          {tournament.tournament_format && (
+            <span className="text-xs text-slate-500">{FORMAT_LABEL[tournament.tournament_format] ?? tournament.tournament_format}</span>
+          )}
         </div>
-        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h3 className="line-clamp-2 font-display text-xl font-bold text-white">{tournament.name}</h3>
+        <p className="mt-1 text-sm text-slate-400">
+          {formatDate(tournament.start_date)} - {formatDate(tournament.end_date)}
+        </p>
+
+        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-300">
           {teamsCount !== undefined && (
-            <div className="flex items-center gap-1.5">
-              <span className="rounded bg-blue-500/20 p-1"><Users className="size-3 text-blue-400" aria-hidden="true" /></span>
-              <span className="text-sm text-gray-400">{teamsCount}<span className="sr-only"> equipos</span></span>
-            </div>
-          )}
-          {matchesCount !== undefined && (
-            <div className="flex items-center gap-1.5">
-              <span className="rounded bg-purple-500/20 p-1"><Trophy className="size-3 text-purple-400" aria-hidden="true" /></span>
-              <span className="text-sm text-gray-400">{matchesCount}<span className="sr-only"> partidos</span></span>
-            </div>
-          )}
-        {tournament.tournament_format && (
-          <div className="flex items-center gap-1.5">
-            <span className="rounded bg-orange-500/20 p-1">
-              <Calendar className="size-3 text-orange-400" aria-hidden="true" />
+            <span className="flex items-center gap-1.5">
+              <Shield className="size-4 text-slate-500" aria-hidden="true" />
+              {teamsCount} equipos
             </span>
-            <span className="text-sm text-gray-400">{FORMAT_LABEL[tournament.tournament_format] ?? tournament.tournament_format}</span>
+          )}
+          {matches !== undefined && (
+            <span className="flex items-center gap-1.5">
+              <Swords className="size-4 text-slate-500" aria-hidden="true" />
+              {matches.length} partidos
+            </span>
+          )}
+        </div>
+
+        {matches !== undefined && matches.length > 0 && (
+          <div className="mt-4">
+            <div className="h-1.5 overflow-hidden rounded-full bg-slate-800" aria-hidden="true">
+              <div className="h-full rounded-full gol-gradient" style={{ width: `${pct}%` }} />
+            </div>
+            <p className="mt-1.5 text-xs text-slate-500">{played} jugados</p>
           </div>
         )}
-        </div>
-        <span className="flex w-full items-center justify-center rounded-lg gol-gradient px-3 py-1.5 text-sm font-semibold text-slate-950 transition-[filter] duration-150 group-hover:brightness-110">
-          Ver Torneo
-          <ArrowRight className="ml-2 size-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
+
+        <span className="mt-auto flex items-center justify-between pt-5 text-sm font-semibold text-gol-300">
+          Ver torneo
+          <ArrowRight className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
         </span>
       </div>
     </Link>
