@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -63,8 +63,10 @@ describe('LeagueDirectory', () => {
     renderWithProviders(<LeagueDirectory />)
 
     expect(await screen.findByText('Torneo Apertura')).toBeInTheDocument()
-    expect(screen.getByText('Equipos').previousElementSibling).toHaveTextContent('2')
-    // N+1 guard: 2 leagues, but stats requested only for the visible slide.
+    const current = screen.getByRole('group', { name: /1 de 2: Liga Norte/ })
+    await waitFor(() => expect(within(current).getByText('Equipos').nextElementSibling).toHaveTextContent('2'))
+    expect(within(current).getByText('Torneo en curso')).toBeInTheDocument()
+    // N+1 guard: 2 leagues, but stats requested only for the slide in view.
     expect(requestsTo(fetchMock, 'GET /teams')).toHaveLength(1)
     expect(requestsTo(fetchMock, 'GET /leagues/l1/tournaments')).toHaveLength(1)
     expect(requestsTo(fetchMock, 'GET /leagues/l2/tournaments')).toHaveLength(0)
@@ -72,12 +74,12 @@ describe('LeagueDirectory', () => {
     expect(teamCall).toContain('league_id=l1')
   })
 
-  it('carousel buttons are keyboard operable and load stats lazily', async () => {
+  it('arrows and dots are keyboard operable and load stats lazily', async () => {
     const fetchMock = mockApi(baseHandlers)
     const { user } = renderWithProviders(<LeagueDirectory />)
     await screen.findByText('Torneo Apertura')
 
-    const next = screen.getByRole('button', { name: 'Siguiente liga' })
+    const next = screen.getAllByRole('button', { name: 'Siguiente liga' })[0]!
     next.focus()
     await user.keyboard('{Enter}')
 
@@ -88,22 +90,64 @@ describe('LeagueDirectory', () => {
     expect(slides[0]).toHaveAttribute('inert')
     expect(slides[1]).not.toHaveAttribute('inert')
     expect(screen.getByRole('button', { name: 'Ir a Liga Sur' })).toHaveAttribute('aria-current', 'true')
+    expect(await within(slides[1]!).findByText('Sin torneo en curso por ahora')).toBeInTheDocument()
 
     await user.keyboard('{Enter}') // focus is still on "next": wraps to first league
     await waitFor(() => expect(screen.getByRole('button', { name: 'Ir a Liga Norte' })).toHaveAttribute('aria-current', 'true'))
 
-    screen.getByRole('button', { name: 'Liga anterior' }).focus()
+    screen.getAllByRole('button', { name: 'Liga anterior' })[0]!.focus()
     await user.keyboard(' ')
     await waitFor(() => expect(screen.getByRole('button', { name: 'Ir a Liga Sur' })).toHaveAttribute('aria-current', 'true'))
   })
 
-  it('does not show a team count when the stats request fails', async () => {
+  it('advances on its own until the visitor pauses it', async () => {
+    // Fake timers from the start so the autoplay timeout is a fake one.
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      mockApi(baseHandlers)
+      renderWithProviders(<LeagueDirectory />)
+      await screen.findByText('Torneo Apertura')
+      expect(screen.getByRole('button', { name: 'Ir a Liga Norte' })).toHaveAttribute('aria-current', 'true')
+
+      act(() => vi.advanceTimersByTime(6000))
+      expect(screen.getByRole('button', { name: 'Ir a Liga Sur' })).toHaveAttribute('aria-current', 'true')
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pausar el carrusel' }))
+      act(() => vi.advanceTimersByTime(12000))
+      expect(screen.getByRole('button', { name: 'Ir a Liga Sur' })).toHaveAttribute('aria-current', 'true')
+      expect(screen.getByRole('button', { name: 'Reanudar el carrusel' })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not play on its own with reduced motion', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} }))
+    try {
+      mockApi(baseHandlers)
+      renderWithProviders(<LeagueDirectory />)
+      expect(await screen.findByRole('button', { name: 'Reanudar el carrusel' })).toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('shows a dash instead of the team count when the stats request fails', async () => {
     mockApi({ ...baseHandlers, 'GET /teams': { status: 500, body: apiError('boom') } })
     renderWithProviders(<LeagueDirectory />)
 
-    await screen.findByRole('heading', { name: 'Liga Norte', level: 3 })
     await screen.findByText('Torneo Apertura')
-    expect(screen.queryByText('Equipos')).not.toBeInTheDocument()
+    const current = screen.getByRole('group', { name: /1 de 2: Liga Norte/ })
+    await waitFor(() => expect(within(current).getByText('Equipos').nextElementSibling).toHaveTextContent('—'))
+  })
+
+  it('is a single league without arrows, dots or pause', async () => {
+    mockApi({ ...baseHandlers, 'GET /leagues': { body: { data: [league], page } } })
+    renderWithProviders(<LeagueDirectory />)
+
+    expect(await screen.findByRole('heading', { name: 'Liga Norte', level: 3 })).toBeInTheDocument()
+    expect(screen.getByText('1 liga activa')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /siguiente liga|pausar/i })).not.toBeInTheDocument()
   })
 
   it('shows an empty state', async () => {
