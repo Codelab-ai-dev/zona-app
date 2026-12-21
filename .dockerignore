@@ -1,0 +1,12 @@
+# Build context of the web image (repo root: it also needs deploy/Caddyfile).
+# Only web/ and the Caddyfile are sent; the backend builds from ./backend
+# with its own backend/.dockerignore.
+*
+!web/
+!deploy/Caddyfile
+web/node_modules
+web/dist
+web/coverage
+web/.env
+web/.env.*
+!web/.env.example

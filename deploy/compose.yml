@@ -81,7 +81,9 @@ services:
 
   web:
     build:
-      context: ../web
+      # Repo root: web/Dockerfile also bakes in deploy/Caddyfile.
+      context: ..
+      dockerfile: web/Dockerfile
       args:
         # The web shows "Aplicaciones conectadas" only when the API has the
         # OAuth endpoints (#50 phase C).
@@ -95,6 +97,7 @@ services:
     ports:
       - "${HTTP_BIND:-127.0.0.1:8088}:80"
     volumes:
+      # Also mounted locally so Caddyfile edits apply with a restart, no rebuild.
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       # nocopy + starting after the API: the API initializes this volume
       # (owned by its nonroot user); Caddy only reads it.
