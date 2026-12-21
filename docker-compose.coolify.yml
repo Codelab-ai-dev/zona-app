@@ -1,0 +1,88 @@
+# Zona Gol on Coolify (Docker Compose build pack). See deploy/COOLIFY.md.
+#
+# Same stack as deploy/compose.yml (Caddy -> Go API -> Postgres) with the
+# differences Coolify needs:
+# - No host ports: Coolify's proxy (Traefik) terminates HTTPS for the domain
+#   and forwards to the `web` service on port 80.
+# - No env_file: every variable is listed here and set in Coolify's UI
+#   (`${VAR:?}` marks the required ones).
+# - Caddy trusts the proxy's X-Forwarded-For (TRUSTED_PROXIES), so the API's
+#   rate limits see each visitor's IP instead of the proxy's.
+# - The MCP service is left out (off by default; see docs/architecture/ZONA_MCP.md).
+#
+# Paths are relative to the repository root (Coolify base directory "/").
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: zona
+      POSTGRES_USER: zona
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zona -d zona"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgres://zona:${POSTGRES_PASSWORD:?}@db:5432/zona?sslmode=disable
+      HTTP_ADDR: ":8080"
+      MIGRATE_ON_START: "true"
+      STORAGE_DIR: /data
+      JWT_SECRET: ${JWT_SECRET:?}
+      APP_URL: ${APP_URL:?}
+      CORS_ALLOWED_ORIGINS: ${APP_URL:?}
+      # Required in production. Until there is a mail service, point it at
+      # smtp.invalid: logins work, password-reset emails are not sent and
+      # no reset link is written to the logs (see deploy/COOLIFY.md).
+      SMTP_HOST: ${SMTP_HOST:?}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:?}
+      # Zona Play is deferred: keep it off (#38, #39, #40).
+      PLAY_ENABLED: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - media_public:/data/public
+      - media_private:/data/private
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    environment:
+      # Plain HTTP inside: Coolify's proxy holds the certificate.
+      SITE_ADDRESS: ":80"
+      MCP_PUBLIC: "false"
+      # Coolify's proxy reaches Caddy from a private Docker network.
+      TRUSTED_PROXIES: private_ranges
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - type: volume
+        source: media_public
+        target: /media
+        read_only: true
+        volume:
+          nocopy: true
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  media_public:
+  media_private:
+  caddy_data:
+  caddy_config:

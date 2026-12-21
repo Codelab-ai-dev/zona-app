@@ -2,6 +2,16 @@
 # cookie (SameSite=Strict, path /api/v1/auth) works and no CORS is needed.
 # SITE_ADDRESS: ":80" locally (plain HTTP); the domain in production, where
 # Caddy obtains and renews the TLS certificate automatically.
+# Behind another proxy (Coolify's Traefik), trust its X-Forwarded-For so the
+# API sees each visitor's IP (rate limits). TRUSTED_PROXIES: "private_ranges"
+# on Coolify; the default trusts only loopback, so a directly exposed Caddy
+# ignores forged headers.
+{
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+	}
+}
+
 {$SITE_ADDRESS::80} {
 	encode zstd gzip
 

@@ -56,4 +56,6 @@ El servicio `mcp` da acceso de solo lectura a los datos públicos de Zona Gol a 
 
 ## Más adelante: VPS
 
+Con Coolify (por ejemplo el VPS de Hostinger con Coolify preinstalado), sigue [`COOLIFY.md`](COOLIFY.md). Sin Coolify:
+
 El mismo stack sirve en producción. En `deploy/.env`: `APP_ENV=production`, `APP_URL=https://tu-dominio`, `SITE_ADDRESS=tu-dominio`, `HTTP_BIND=0.0.0.0:80`, `CORS_ALLOWED_ORIGINS=https://tu-dominio`, `SMTP_*`, y añade `"443:443"` a `web.ports`. Caddy obtiene el certificado TLS solo. Programa `make backup` (por ejemplo con cron) y copia `backups/` fuera del servidor.
