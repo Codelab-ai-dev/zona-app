@@ -64,7 +64,11 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   web:
-    build: ./web
+    build:
+      # Repo root: web/Dockerfile bakes in deploy/Caddyfile (Coolify does not
+      # copy repository files to the server, so it cannot be bind-mounted).
+      context: .
+      dockerfile: web/Dockerfile
     restart: unless-stopped
     environment:
       # Plain HTTP inside: Coolify's proxy holds the certificate.
@@ -73,7 +77,6 @@ services:
       # Coolify's proxy reaches Caddy from a private Docker network.
       TRUSTED_PROXIES: private_ranges
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - type: volume
         source: media_public
         target: /media
