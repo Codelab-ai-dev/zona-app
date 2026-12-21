@@ -53,6 +53,8 @@ En **Environment Variables** del recurso:
 | `SMTP_FROM` | por ejemplo `no-reply@tu-dominio` |
 | `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | las del servicio de correo, cuando lo haya |
 
+Déjalas como variables normales: **no** marques "Build Variable". Coolify solo las necesita al arrancar los contenedores, y los secretos no deben quedar dentro del proceso de construcción de las imágenes. Si falta alguna, la API no arranca e indica en su log cuál es, y Postgres tampoco se inicializa sin `POSTGRES_PASSWORD`.
+
 **Sin servicio de correo:** con `SMTP_HOST=smtp.invalid` la API arranca normalmente y se puede iniciar sesión, pero la recuperación de contraseña no envía nada. El envío falla en silencio, para no revelar si una cuenta existe, y el enlace nunca se escribe en los logs. Mientras tanto, el super admin restablece contraseñas desde el panel. Cuando tengas correo (por ejemplo Hostinger Email en `smtp.hostinger.com`, o Resend), cambia estas variables y vuelve a desplegar. El servidor SMTP debe aceptar STARTTLS.
 
 **Respaldo de secretos:** guarda `POSTGRES_PASSWORD` y `JWT_SECRET` en un gestor de contraseñas.
