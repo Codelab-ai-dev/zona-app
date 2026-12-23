@@ -87,6 +87,26 @@ unset PW
 
 El seed de datos demo (`/seed`) se niega a correr en producción. El servidor arranca vacío y las ligas reales se dan de alta desde el panel.
 
+### Liga de demostración (vitrina)
+
+Para enseñar Zona Gol a prospectos con un enlace, crea una liga pública con datos ficticios en `https://tu-dominio/liga/demo`. Incluye 6 equipos con escudos, plantillas, resultados, tabla y una jornada hoy.
+
+```sh
+API=$(docker ps --format '{{.Names}}' | grep '^api-' | head -1)
+docker exec "$API" /seed -showcase
+```
+
+- **Sin cuentas nuevas:** no crea usuarios ni contraseñas. La liga y sus equipos quedan a nombre del primer super admin, así que nadie más puede modificarla.
+- **Fechas al día:** `-refresh` reconstruye la liga para que siempre esté a mitad de torneo. Prográmalo cada semana:
+
+  ```sh
+  # Lunes 9:00 UTC (3:00 en la Ciudad de México)
+  (crontab -l 2>/dev/null | grep -v 'seed -showcase'; echo '0 9 * * 1 docker exec $(docker ps --format "{{.Names}}" | grep "^api-" | head -1) /seed -showcase -refresh >> /var/log/zona-showcase.log 2>&1') | crontab -
+  ```
+
+- **Seguridad:** `-refresh` solo borra la liga con slug `demo` si conserva la descripción de la vitrina. Si una liga real usa ese slug, el comando se detiene sin tocarla.
+- **Directorio público:** la vitrina aparece en la portada junto a las ligas reales. Para retirarla, quita el cron (si no, `-refresh` la vuelve a crear activa) y desactívala desde el panel de super admin.
+
 ## Actualizaciones
 
 Con la GitHub App, cada push a `main` despliega automáticamente. También puedes desplegar a mano con **Redeploy**.

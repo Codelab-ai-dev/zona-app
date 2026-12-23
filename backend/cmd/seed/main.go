@@ -8,6 +8,13 @@
 // missing) and takes the shared demo password from SEED_PASSWORD so no
 // credential lives in the repository.
 //
+// With -showcase it instead creates one public demo league for prospects,
+// production included: /liga/demo with fictitious teams, rosters, results,
+// standings and a round today. It creates no account (the league and its
+// teams belong to the first active super admin), so it adds no credential.
+// -refresh rebuilds it so its dates stay current; it only ever deletes the
+// league whose slug and description are the showcase's.
+//
 // With the default filesystem storage (STORAGE_DIR, no S3 bucket) it also
 // publishes the demo crests under crests/ as league and team logos, at the
 // same paths and URLs (APP_URL/media/...) an upload through the API uses.
@@ -18,6 +25,7 @@ import (
 	"context"
 	"embed"
 	"errors"
+	"flag"
 	"fmt"
 	"log/slog"
 	"os"
@@ -27,6 +35,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Codelab-ai-dev/zona-app/backend/internal/platform/database"
 	"github.com/Codelab-ai-dev/zona-app/backend/internal/session"
@@ -72,6 +81,19 @@ var leagues = []leagueSpec{
 	},
 }
 
+// showcase is the public demo league of -showcase. Its description marks it:
+// -refresh deletes the league with this slug only when the description matches.
+var showcase = leagueSpec{
+	slug: "demo", name: "Liga Demo Zona Gol",
+	description:  "Liga de demostración con datos ficticios.",
+	tournament:   "Torneo Demo",
+	teams:        leagues[0].teams,
+	colors:       leagues[0].colors,
+	crest:        leagues[0].crest,
+	teamCrests:   leagues[0].teamCrests,
+	startDaysAgo: 21,
+}
+
 func main() {
 	if err := run(); err != nil {
 		slog.Error("seed failed", "err", err)
@@ -80,24 +102,30 @@ func main() {
 }
 
 func run() error {
+	showcaseMode := flag.Bool("showcase", false, "create the public demo league /liga/demo (allowed in production, creates no account)")
+	refresh := flag.Bool("refresh", false, "with -showcase: rebuild the demo league so its dates are current")
+	flag.Parse()
+	if *refresh && !*showcaseMode {
+		return errors.New("-refresh only applies with -showcase")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	if *showcaseMode {
+		return runShowcase(ctx, *refresh)
+	}
+
 	if os.Getenv("APP_ENV") == "production" {
-		return errors.New("refusing to seed demo data in production")
+		return errors.New("refusing to seed demo data in production (the public demo league is -showcase)")
 	}
 	password := os.Getenv("SEED_PASSWORD")
 	if len(password) < session.MinPasswordLength || len(password) > 72 {
 		return errors.New("SEED_PASSWORD must be 10-72 characters")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-
-	pool, err := database.Connect(ctx, os.Getenv("DATABASE_URL"))
+	pool, err := connect(ctx)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
-	if err := database.Migrate(ctx, pool); err != nil {
-		return err
-	}
 
 	crests := newCrestPublisher()
 	hash, err := session.HashPassword(password)
@@ -117,13 +145,96 @@ func run() error {
 				slog.Info("demo league already present; skipping", "slug", spec.slug)
 				continue
 			}
-			if err := seedLeague(ctx, tx, spec, hash, crests); err != nil {
+			if err := seedAccountsLeague(ctx, tx, spec, hash, crests); err != nil {
 				return fmt.Errorf("league %s: %w", spec.slug, err)
 			}
 			slog.Info("demo league created", "slug", spec.slug, "admin", spec.admin.email, "owner", spec.owner.email)
 		}
 		return nil
 	})
+}
+
+// connect opens the pool and applies pending migrations, as the API does.
+func connect(ctx context.Context) (*pgxpool.Pool, error) {
+	pool, err := database.Connect(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		return nil, err
+	}
+	if err := database.Migrate(ctx, pool); err != nil {
+		pool.Close()
+		return nil, err
+	}
+	return pool, nil
+}
+
+// runShowcase creates the public demo league, or with refresh rebuilds it.
+func runShowcase(ctx context.Context, refresh bool) error {
+	pool, err := connect(ctx)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	crests := newCrestPublisher()
+
+	var oldLeague uuid.UUID
+	var oldTeams []uuid.UUID
+	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		var ownerID uuid.UUID
+		err := tx.QueryRow(ctx, `SELECT id FROM public.users WHERE role = 'super_admin' AND is_active
+			ORDER BY created_at LIMIT 1`).Scan(&ownerID)
+		if database.IsNoRows(err) {
+			return errors.New("no active super admin: create one with /createadmin first")
+		} else if err != nil {
+			return err
+		}
+
+		var id uuid.UUID
+		var description string
+		err = tx.QueryRow(ctx, `SELECT id, COALESCE(description, '') FROM public.leagues WHERE slug = $1`, showcase.slug).
+			Scan(&id, &description)
+		switch {
+		case database.IsNoRows(err):
+		case err != nil:
+			return err
+		case description != showcase.description:
+			return fmt.Errorf("slug %q belongs to a league that is not the showcase; left untouched", showcase.slug)
+		case !refresh:
+			slog.Info("showcase league already present; -refresh rebuilds it", "slug", showcase.slug)
+			return nil
+		default:
+			rows, err := tx.Query(ctx, `SELECT id FROM public.teams WHERE league_id = $1`, id)
+			if err != nil {
+				return err
+			}
+			if oldTeams, err = pgx.CollectRows(rows, pgx.RowTo[uuid.UUID]); err != nil {
+				return err
+			}
+			// Tournaments, teams, players, matches and stats cascade.
+			if _, err := tx.Exec(ctx, `DELETE FROM public.leagues WHERE id = $1`, id); err != nil {
+				return fmt.Errorf("delete old showcase: %w", err)
+			}
+			oldLeague = id
+		}
+
+		if _, _, err := seedLeague(ctx, tx, showcase, ownerID, ownerID, crests); err != nil {
+			return fmt.Errorf("showcase: %w", err)
+		}
+		slog.Info("showcase league created", "slug", showcase.slug, "path", "/liga/"+showcase.slug)
+		return nil
+	})
+	if err != nil || oldLeague == uuid.Nil {
+		return err
+	}
+	// The old crests are no longer referenced once the delete committed.
+	if err := crests.remove("league", oldLeague); err != nil {
+		slog.Warn("old showcase crests left on disk", "err", err)
+	}
+	for _, t := range oldTeams {
+		if err := crests.remove("team", t); err != nil {
+			slog.Warn("old showcase crests left on disk", "err", err)
+		}
+	}
+	return nil
 }
 
 type account struct {
@@ -158,19 +269,35 @@ var positions = []string{"Portero", "Defensa", "Defensa", "Defensa", "Medio", "M
 
 var firstNames = []string{"Luis", "Carlos", "Jorge", "Miguel", "Andrés", "Diego", "Raúl", "Iván"}
 
-func seedLeague(ctx context.Context, tx pgx.Tx, spec leagueSpec, passwordHash string, crests *crestPublisher) error {
-	exec := func(q string, args ...any) error {
-		if _, err := tx.Exec(ctx, q, args...); err != nil {
-			return fmt.Errorf("%.60s…: %w", q, err)
-		}
-		return nil
-	}
-
+// seedAccountsLeague creates the league's admin and team owner accounts, the
+// league, and scopes both accounts to it (the owner to the first team).
+func seedAccountsLeague(ctx context.Context, tx pgx.Tx, spec leagueSpec, passwordHash string, crests *crestPublisher) error {
 	leagueAdmin, owner := spec.admin, spec.owner
 	for _, a := range []*account{&leagueAdmin, &owner} {
 		if err := ensureAccount(ctx, tx, a, passwordHash); err != nil {
 			return err
 		}
+	}
+	leagueID, firstTeam, err := seedLeague(ctx, tx, spec, leagueAdmin.id, owner.id, crests)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE public.users SET league_id = $2 WHERE id = ANY($1)`, []uuid.UUID{leagueAdmin.id, owner.id}, leagueID); err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `UPDATE public.users SET team_id = $2 WHERE id = $1`, owner.id, firstTeam)
+	return err
+}
+
+// seedLeague creates the league, its tournament, teams, rosters and matches.
+// ownerID manages the first team and adminID the league and the other teams.
+// It returns the league and first team IDs.
+func seedLeague(ctx context.Context, tx pgx.Tx, spec leagueSpec, adminID, ownerID uuid.UUID, crests *crestPublisher) (uuid.UUID, uuid.UUID, error) {
+	exec := func(q string, args ...any) error {
+		if _, err := tx.Exec(ctx, q, args...); err != nil {
+			return fmt.Errorf("%.60s…: %w", q, err)
+		}
+		return nil
 	}
 
 	leagueID, tournamentID := uuid.New(), uuid.New()
@@ -180,52 +307,46 @@ func seedLeague(ctx context.Context, tx pgx.Tx, spec leagueSpec, passwordHash st
 		        '{"ai_agent": true, "qr_codes": true, "mobile_app": true, "statistics": true, "manual_entry": true,
 		          "public_portal": true, "realtime_updates": true, "facial_recognition": true,
 		          "finance": true, "finance_auto_fines": true, "finance_payments": true}'::jsonb)`,
-		leagueID, spec.name, spec.slug, spec.description, leagueAdmin.id); err != nil {
-		return err
+		leagueID, spec.name, spec.slug, spec.description, adminID); err != nil {
+		return uuid.Nil, uuid.Nil, err
 	}
 	if err := setLogo(ctx, tx, crests, "league", leagueID, spec.crest); err != nil {
-		return err
-	}
-	if err := exec(`UPDATE public.users SET league_id = $2 WHERE id = ANY($1)`, []uuid.UUID{leagueAdmin.id, owner.id}, leagueID); err != nil {
-		return err
+		return uuid.Nil, uuid.Nil, err
 	}
 	start := time.Now().AddDate(0, 0, -spec.startDaysAgo)
 	if err := exec(`INSERT INTO public.tournaments (id, name, league_id, start_date, end_date, is_active, max_players)
 		VALUES ($1, $2, $3, $4, $5, true, 20)`, tournamentID, spec.tournament, leagueID, start, start.AddDate(0, 3, 0)); err != nil {
-		return err
+		return uuid.Nil, uuid.Nil, err
 	}
 
 	teamIDs := make([]uuid.UUID, len(spec.teams))
 	for i, name := range spec.teams {
 		teamIDs[i] = uuid.New()
 		// The owner manages the first team; the rest belong to the league admin.
-		ownerID := leagueAdmin.id
+		teamOwner := adminID
 		if i == 0 {
-			ownerID = owner.id
+			teamOwner = ownerID
 		}
 		if err := exec(`INSERT INTO public.teams (id, name, slug, league_id, tournament_id, owner_id, home_primary_color)
 			VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-			teamIDs[i], name, fmt.Sprintf("equipo-%d", i+1), leagueID, tournamentID, ownerID, spec.colors[i]); err != nil {
-			return err
+			teamIDs[i], name, fmt.Sprintf("equipo-%d", i+1), leagueID, tournamentID, teamOwner, spec.colors[i]); err != nil {
+			return uuid.Nil, uuid.Nil, err
 		}
 		if i < len(spec.teamCrests) {
 			if err := setLogo(ctx, tx, crests, "team", teamIDs[i], spec.teamCrests[i]); err != nil {
-				return err
+				return uuid.Nil, uuid.Nil, err
 			}
 		}
 		for j, pos := range positions {
 			birth := time.Date(1995+(i+j)%10, time.Month(1+j), 10+i, 0, 0, 0, 0, time.UTC)
 			if err := exec(`INSERT INTO public.players (team_id, name, position, jersey_number, birth_date) VALUES ($1, $2, $3, $4, $5)`,
 				teamIDs[i], fmt.Sprintf("%s %s", firstNames[j], lastName(i, j)), pos, j+1, birth); err != nil {
-				return err
+				return uuid.Nil, uuid.Nil, err
 			}
 		}
 	}
-	if err := exec(`UPDATE public.users SET team_id = $2 WHERE id = $1`, owner.id, teamIDs[0]); err != nil {
-		return err
-	}
 
-	return seedMatches(ctx, tx, tournamentID, teamIDs, start)
+	return leagueID, teamIDs[0], seedMatches(ctx, tx, tournamentID, teamIDs, start)
 }
 
 var lastNames = []string{"García", "Hernández", "López", "Martínez", "Pérez", "Sánchez", "Ramírez", "Torres", "Flores", "Rivera", "Gómez", "Díaz"}
@@ -339,6 +460,14 @@ func (p *crestPublisher) publish(scope string, scopeID uuid.UUID, file string) (
 		return "", fmt.Errorf("crest %s: %w", file, err)
 	}
 	return p.baseURL + "/" + key, nil
+}
+
+// remove deletes the crests published for scope/id (no-op without local storage).
+func (p *crestPublisher) remove(scope string, id uuid.UUID) error {
+	if p.dir == "" {
+		return nil
+	}
+	return os.RemoveAll(filepath.Join(p.dir, scope, id.String()))
 }
 
 // setLogo publishes the crest and stores its URL as the league or team logo.
