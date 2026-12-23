@@ -96,15 +96,32 @@ Con la GitHub App, cada push a `main` despliega automáticamente. También puede
 
 ## Copias de seguridad
 
-Coolify no respalda esta base de datos por sí solo, porque vive dentro del compose. Programa un volcado diario en el VPS:
+Coolify no respalda esta base de datos ni los archivos subidos, porque viven dentro del compose. [`coolify-backup.sh`](coolify-backup.sh) guarda cada día en `/root/backups/<fecha-hora>/` lo mismo que `make backup`:
+- `db.dump`
+- `media_public.tar.gz`: logos y fotos
+- `media_private.tar.gz`: documentos de identidad
+- `SHA256SUMS`
+
+Con ese formato, [`restore.sh`](restore.sh) puede restaurarlo.
+
+El repositorio no está en el VPS, así que copia el script desde tu equipo:
 
 ```sh
-# crontab -e  (como root): cada día a las 3:30
-30 3 * * * docker exec $(docker ps -qf name='^db-') pg_dump -U zona -Fc zona > /root/backups/zona-$(date +\%F).dump && find /root/backups -name 'zona-*.dump' -mtime +14 -delete
+scp deploy/coolify-backup.sh root@IP-del-VPS:/root/zona-backup.sh
+ssh root@IP-del-VPS 'chmod 700 /root/zona-backup.sh && /root/zona-backup.sh'
 ```
 
-Crea antes el directorio con `mkdir -p /root/backups && chmod 700 /root/backups`.
-- Comprueba antes que `docker ps -qf name='^db-'` devuelve **un solo** contenedor, el de Zona Gol. Coolify tiene su propia base (`coolify-db`) y el filtro no debe tomarla.
-- Este volcado solo cubre la base de datos. Los archivos subidos están en el volumen `media_public` (y `media_private` para los documentos de identidad).
-- Copia los respaldos fuera del VPS.
-- La restauración y el simulacro están en [`docs/operations/OPERACION_Y_SOPORTE.md`](../docs/operations/OPERACION_Y_SOPORTE.md).
+La primera ejecución debe terminar con `ok /root/backups/<fecha-hora> <tamaño>`. Después prográmalo con cron. Este comando se puede repetir sin duplicar la tarea:
+
+```sh
+# El VPS usa UTC: 9:30 UTC son las 3:30 en la Ciudad de México (UTC−6, sin horario de verano).
+(crontab -l 2>/dev/null | grep -v zona-backup.sh; echo '30 9 * * * /root/zona-backup.sh >> /var/log/zona-backup.log 2>&1') | crontab -
+```
+
+- **Qué respalda:** el script se detiene si no encuentra exactamente un contenedor `db-` y un volumen de cada tipo. Así nunca toma la base propia de Coolify (`coolify-db`).
+- **Si algo falla:** borra el respaldo incompleto. El volcado se comprueba con `pg_restore --list`.
+- **Revisión:** en `/var/log/zona-backup.log` cada noche debe aparecer una línea `ok`, y nunca `backup FAILED`.
+- **Retención:** se conservan 14 días (variable `KEEP_DAYS`). Las carpetas usan la hora UTC.
+- **A mano:** ejecuta `/root/zona-backup.sh` antes de cada redeploy y de cada jornada.
+- **Fuera del VPS:** copia los respaldos a otro sitio. Contienen datos personales: guárdalos cifrados.
+- **Restauración:** la restauración y el simulacro están en [`docs/operations/OPERACION_Y_SOPORTE.md`](../docs/operations/OPERACION_Y_SOPORTE.md).
