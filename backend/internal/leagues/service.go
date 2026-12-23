@@ -91,17 +91,8 @@ func (s *Service) CreateLeague(ctx context.Context, caller auth.Principal, req *
 		adminID = *req.AdminID
 	}
 
-	// Default features
-	defaultFeatures, _ := json.Marshal(map[string]bool{
-		"ai_agent":           true,
-		"qr_codes":           true,
-		"mobile_app":         true,
-		"statistics":         true,
-		"manual_entry":       true,
-		"public_portal":      true,
-		"realtime_updates":   true,
-		"facial_recognition": true,
-	})
+	// New leagues start on the full plan, finance included.
+	defaultFeatures, _ := json.Marshal(planFeatures("full"))
 
 	l := &League{
 		ID:          uuid.New(),

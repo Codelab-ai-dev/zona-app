@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 	"time"
 
@@ -654,5 +655,23 @@ func TestPlanFeatures(t *testing.T) {
 		if !full[f] {
 			t.Errorf("full plan lacks %s", f)
 		}
+	}
+}
+
+func TestCreateLeague_StartsOnFullPlanWithFinance(t *testing.T) {
+	repo := &fakeRepository{leagues: make(map[uuid.UUID]League), tournaments: make(map[uuid.UUID]Tournament)}
+	svc := NewService(repo, &fakeChecker{allowLeague: true})
+	caller := auth.Principal{UserID: uuid.New(), Role: auth.RoleLeagueAdmin, IsActive: true}
+
+	league, err := svc.CreateLeague(context.Background(), caller, &CreateLeagueRequest{Name: "Liga", Slug: "liga"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	var got map[string]bool
+	if err := json.Unmarshal(league.Features, &got); err != nil {
+		t.Fatalf("features: %v", err)
+	}
+	if !reflect.DeepEqual(got, planFeatures("full")) {
+		t.Errorf("features = %v, want the full plan %v", got, planFeatures("full"))
 	}
 }
