@@ -88,6 +88,9 @@ Response contract, pagination and errors: see `CONVENTIONS.md` → API contract.
 | GET | `/api/v1/leagues/{leagueID}/players/verification` | token |
 | GET | `/api/v1/leagues/{leagueID}/players/verification/summary` | token |
 | PATCH | `/api/v1/leagues/{leagueID}/product-mode` | token |
+| GET | `/api/v1/leagues/{leagueID}/sponsors` | público |
+| POST | `/api/v1/leagues/{leagueID}/sponsors` | token |
+| GET | `/api/v1/leagues/{leagueID}/sponsors/manage` | token |
 | GET | `/api/v1/leagues/{leagueID}/stats` | público |
 | PATCH | `/api/v1/leagues/{leagueID}/status` | token |
 | DELETE | `/api/v1/leagues/{leagueID}/suspensions` | token |
@@ -181,6 +184,13 @@ Response contract, pagination and errors: see `CONVENTIONS.md` → API contract.
 | GET | `/api/v1/players/{playerID}/verification` | token |
 | PATCH | `/api/v1/players/{playerID}/verification` | token |
 
+## sponsors
+
+| Method | Path | Access |
+|---|---|---|
+| DELETE | `/api/v1/sponsors/{sponsorID}` | token |
+| PUT | `/api/v1/sponsors/{sponsorID}` | token |
+
 ## standings
 
 | Method | Path | Access |
@@ -269,4 +279,4 @@ Response contract, pagination and errors: see `CONVENTIONS.md` → API contract.
 | DELETE | `/api/v1/whatsapp-links/{linkID}` | token |
 | PUT | `/api/v1/whatsapp-links/{linkID}` | token |
 
-Total: 158 routes.
+Total: 163 routes.

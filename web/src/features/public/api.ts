@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
 import { leagueKeys } from '@/features/leagues/api'
 import type { League, Tournament } from '@/features/leagues/types'
+import type { PublicSponsor } from '@/features/sponsors/sponsor'
 
 import type { Discipline, Match, Standing, Team, TopScorer, Player, CoachingStaff, TeamStats, TeamPlayerStats } from './types'
 
@@ -23,6 +24,8 @@ export const publicKeys = {
   teamPlayerStats: (teamId: string) => ['team-player-stats', teamId] as const,
   league: (leagueId: string) => ['league-public', leagueId] as const,
   coachingStaff: (teamId: string) => ['coaching-staff', teamId] as const,
+  /** Starts with 'sponsors-public' so the admin panel can refresh every list. */
+  sponsors: (leagueId: string, tournamentId?: string) => ['sponsors-public', leagueId, tournamentId ?? 'league'] as const,
 }
 
 /** Get tournaments for a public league. */
@@ -163,5 +166,22 @@ export function usePublicLeague(leagueId: string | undefined) {
     queryKey: publicKeys.league(leagueId ?? ''),
     queryFn: ({ signal }) => api.get<League>(`/leagues/${leagueId}`, { signal }),
     enabled: Boolean(leagueId),
+  })
+}
+
+/**
+ * Visible sponsors of a league (active, within their dates, up to the plan's
+ * limit). With a tournament it adds that tournament's own sponsors.
+ */
+export function usePublicSponsors(leagueId: string | undefined, tournamentId?: string) {
+  return useQuery({
+    queryKey: publicKeys.sponsors(leagueId ?? '', tournamentId),
+    queryFn: ({ signal }) =>
+      api.list<PublicSponsor>(`/leagues/${leagueId}/sponsors`, undefined, {
+        signal,
+        ...(tournamentId ? { query: { tournament_id: tournamentId } } : {}),
+      }),
+    enabled: Boolean(leagueId),
+    staleTime: 5 * 60_000,
   })
 }

@@ -14,16 +14,22 @@ import (
 
 // Service implements business rules and authorization for leagues and tournaments.
 type Service struct {
-	repo  Repository
-	authz authz.Checker
+	repo     Repository
+	sponsors SponsorRepository // nil when repo does not store sponsors
+	authz    authz.Checker
 }
 
-// NewService builds a leagues service.
+// NewService builds a leagues service. A repository that also implements
+// SponsorRepository (PGRepository does) enables the sponsor endpoints.
 func NewService(repo Repository, checker authz.Checker) *Service {
-	return &Service{
+	s := &Service{
 		repo:  repo,
 		authz: checker,
 	}
+	if sr, ok := repo.(SponsorRepository); ok {
+		s.sponsors = sr
+	}
+	return s
 }
 
 // GetLeagueByID fetches a league by ID (any state, authorized callers only).

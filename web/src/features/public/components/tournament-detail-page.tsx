@@ -14,6 +14,7 @@ import { PlayoffBracket } from './playoff-bracket'
 import { RoundsTab } from './rounds-tab'
 import { TeamsTab } from './teams-tab'
 import { Crest, HeroStats, PageHero, PublicPage } from './public-shell'
+import { SponsorsStrip } from './sponsors-strip'
 import { StatusPill } from './status-pill'
 import { DisciplineTable, StandingsTable, TopScorersTable } from './stats-tables'
 
@@ -82,6 +83,12 @@ export function TournamentDetailPage() {
         )}
         {tournament.isError && <p role="alert" className="mt-2 text-sm text-red-400">No se pudo cargar el torneo.</p>}
       </PageHero>
+
+      {t && (
+        <div className="mt-5 md:mt-7">
+          <SponsorsStrip leagueId={t.league_id} tournamentId={t.id} />
+        </div>
+      )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-5 w-full gap-5 md:mt-7">
         <div className="sticky top-14 z-20 -mx-4 bg-slate-950/85 px-4 py-2 backdrop-blur-md sm:mx-0 sm:rounded-2xl sm:px-0">

@@ -9,6 +9,7 @@ const StandingsPageC = lazy(() => import('./pages/standings').then((m) => ({ def
 const TopScorersPageC = lazy(() => import('./pages/top-scorers').then((m) => ({ default: m.TopScorersPageComponent })))
 const SuspensionsPageC = lazy(() => import('./pages/suspensions').then((m) => ({ default: m.SuspensionsPageComponent })))
 const FinancePageC = lazy(() => import('./pages/finance').then((m) => ({ default: m.FinancePageComponent })))
+const SponsorsPageC = lazy(() => import('./pages/sponsors').then((m) => ({ default: m.SponsorsPageComponent })))
 const WhatsAppPageC = lazy(() => import('./pages/whatsapp').then((m) => ({ default: m.WhatsAppPageComponent })))
 const SettingsPageC = lazy(() => import('./pages/settings').then((m) => ({ default: m.SettingsPageComponent })))
 
@@ -41,6 +42,10 @@ export const area: Area = {
         element: <FinancePageC />,
       },
       {
+        path: 'liga-admin/patrocinadores',
+        element: <SponsorsPageC />,
+      },
+      {
         path: 'liga-admin/whatsapp',
         element: <WhatsAppPageC />,
       },
@@ -61,6 +66,7 @@ export const area: Area = {
     { to: '/liga-admin/goleadores', label: 'Goleadores', roles: ['league_admin'] },
     { to: '/liga-admin/suspensiones', label: 'Suspensiones', roles: ['league_admin'] },
     { to: '/liga-admin/finanzas', label: 'Finanzas', roles: ['league_admin'] },
+    { to: '/liga-admin/patrocinadores', label: 'Patrocinadores', roles: ['league_admin'] },
     { to: '/liga-admin/whatsapp', label: 'WhatsApp', roles: ['league_admin'] },
     { to: '/liga-admin/ajustes', label: 'Ajustes', roles: ['league_admin'] },
   ],

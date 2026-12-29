@@ -29,7 +29,7 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const PUBLIC_DATA = [
   new RegExp('^/api/v1/leagues$'),
   new RegExp(`^/api/v1/leagues/slug/[^/]+$`),
-  new RegExp(`^/api/v1/leagues/${UUID}(/tournaments)?$`),
+  new RegExp(`^/api/v1/leagues/${UUID}(/(tournaments|sponsors))?$`),
   new RegExp('^/api/v1/teams$'),
   new RegExp(`^/api/v1/teams/${UUID}(/(players|stats|matches|player-stats|coaching-staff))?$`),
   new RegExp(`^/api/v1/tournaments/${UUID}(/(standings|matches|top-scorers|discipline))?$`),
