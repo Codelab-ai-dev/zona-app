@@ -10,6 +10,7 @@ export const competitionKeys = {
   discipline: (tournamentId: string) => [...competitionKeys.all, 'discipline', tournamentId] as const,
   suspensions: (leagueId: string) => [...competitionKeys.all, 'suspensions', leagueId] as const,
   whatsappLinks: (leagueId: string) => [...competitionKeys.all, 'whatsappLinks', leagueId] as const,
+  sponsors: (leagueId: string) => [...competitionKeys.all, 'sponsors', leagueId] as const,
   financeConfig: (leagueId: string) => [...competitionKeys.all, 'financeConfig', leagueId] as const,
   transactions: (leagueId: string, page: PageParams, filters: object = {}) =>
     [...competitionKeys.all, 'transactions', leagueId, page, filters] as const,

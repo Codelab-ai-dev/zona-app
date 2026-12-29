@@ -8,6 +8,7 @@ import type { Tournament, TournamentFormat } from '@/features/leagues/types'
 import { useStandings, useTournamentMatches, useTournamentsByLeague } from '../api'
 import { formatDate, tournamentStatus, type TournamentStatus } from '../format'
 import { Crest, PageHero, PublicPage, SectionHeading } from './public-shell'
+import { SponsorsStrip } from './sponsors-strip'
 import { StatusPill } from './status-pill'
 
 const FORMAT_LABEL: Record<TournamentFormat, string> = {
@@ -65,6 +66,8 @@ export function LeagueDetailPage() {
             >
               {leagueData.description && <p className="line-clamp-2 max-w-xl">{leagueData.description}</p>}
             </PageHero>
+
+            <SponsorsStrip leagueId={leagueData.id} />
 
             <section aria-labelledby="tournaments-title">
               <SectionHeading id="tournaments-title" icon={<Trophy />} count={tournaments.data?.data.length}>

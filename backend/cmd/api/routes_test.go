@@ -38,7 +38,9 @@ var anonymousAllowed = map[string]bool{
 	"GET /api/v1/leagues/{leagueID}":             true,
 	"GET /api/v1/leagues/slug/{slug}":            true,
 	"GET /api/v1/leagues/{leagueID}/tournaments": true,
-	"GET /api/v1/tournaments/{tournamentID}":     true,
+	// Active, in-date sponsors of a visible league: name, logo, link, tier only.
+	"GET /api/v1/leagues/{leagueID}/sponsors": true,
+	"GET /api/v1/tournaments/{tournamentID}":  true,
 
 	// teams: active teams, players (PublicPlayer DTO, no PII) and staff
 	"GET /api/v1/teams":                         true,

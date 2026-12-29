@@ -32,6 +32,13 @@ func (h *Handler) Routes(r chi.Router) {
 	r.With(auth.RequireRole(auth.RoleSuperAdmin)).Patch("/leagues/{leagueID}/product-mode", h.updateProductMode)
 	r.With(auth.RequireAuth).Patch("/leagues/{leagueID}/status", h.setLeagueStatus)
 
+	// Sponsor endpoints
+	r.Get("/leagues/{leagueID}/sponsors", h.listPublicSponsors)                         // Public: visible sponsors
+	r.With(auth.RequireAuth).Get("/leagues/{leagueID}/sponsors/manage", h.listSponsors) // League admin+: all, with plan limit
+	r.With(auth.RequireAuth).Post("/leagues/{leagueID}/sponsors", h.createSponsor)      // League admin+
+	r.With(auth.RequireAuth).Put("/sponsors/{sponsorID}", h.updateSponsor)              // League admin+ of its league
+	r.With(auth.RequireAuth).Delete("/sponsors/{sponsorID}", h.deleteSponsor)           // League admin+ of its league
+
 	// Tournament endpoints
 	r.Get("/tournaments/{tournamentID}", h.getTournament)                              // Public: get tournament
 	r.Get("/leagues/{leagueID}/tournaments", h.listTournamentsByLeague)                // Public: list tournaments by league
