@@ -169,7 +169,14 @@ Qué hace el script:
    ```
 
    Anota `keyID` y `applicationKey` de cada una en el gestor de contraseñas. La `applicationKey` solo se muestra una vez.
-4. Comprobación en el VPS, tras configurar rclone (paso 2): `rclone deletefile --b2-hard-delete zona-b2:<bucket>/<archivo-de-prueba>` debe fallar con `401`. Sin `--b2-hard-delete`, rclone solo oculta el archivo y no da error.
+4. Comprobación en el VPS, tras configurar rclone (paso 2), con un archivo **recién subido** (uno oculto no sirve: rclone ya no lo ve y responde "doesn't exist"):
+
+   ```sh
+   rclone touch zona-b2:<bucket>/prueba-borrado.txt
+   rclone deletefile --b2-hard-delete zona-b2:<bucket>/prueba-borrado.txt   # debe fallar con 401
+   ```
+
+   Sin `--b2-hard-delete`, rclone solo oculta el archivo y no da error.
 
 ### 2. rclone en el VPS
 
