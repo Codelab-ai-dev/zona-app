@@ -226,3 +226,93 @@ Debe terminar con `offsite ok <fecha-hora> <tamaño>`. Después cambia la tarea 
 - **Revisión:** en `/var/log/zona-backup.log` cada noche deben aparecer una línea `ok` y una `offsite ok`, y nunca `FAILED`. Las alertas automáticas se configuran en #113.
 - **Variables opcionales:** `OFFSITE_REMOTE` (por defecto `zona-offsite:`), `BACKUPS` y `RCLONE`.
 - **Un respaldo concreto:** `/root/zona-offsite.sh /root/backups/<fecha-hora>`.
+
+## Monitoreo y alertas
+
+Tres señales, todas vigiladas **desde fuera del VPS**: un monitor dentro del servidor no avisa si el servidor se cae.
+
+| Señal | Servicio | Qué detecta |
+| --- | --- | --- |
+| Disponibilidad | Better Stack Uptime (plan gratis, cada 3 min) | Sitio caído, API o base caídas (`/healthz`), certificado por vencer |
+| Respaldo nocturno | Healthchecks.io (plan gratis) | Respaldo o copia externa fallidos, o que no corrieron |
+| Disco | Healthchecks.io | Disco al 80 % o más. Además, que el VPS dejó de reportar |
+
+`/healthz` responde `{"status":"ok"}` cuando la API y la base contestan. Da `503` si la base no responde y `502` si la API está caída. Antes de esta ruta, `/healthz` devolvía la página de la web con `200` aunque la API estuviera detenida. Hay que **redesplegar** el servicio `web` para que la ruta exista, porque el `Caddyfile` va dentro de su imagen.
+
+### 1. Disponibilidad (Better Stack)
+
+Crea dos monitores HTTP, con alerta por correo y por la app o Telegram de quien atiende:
+
+| Monitor | URL | Condición |
+| --- | --- | --- |
+| Web | `https://<dominio>/` | Responde 200 |
+| API y base | `https://<dominio>/healthz` | Responde 200 y contiene `"status":"ok"` (*keyword*) |
+
+- **Intervalo:** 3 minutos.
+- **Periodo de confirmación:** el mínimo. Así una caída avisa en 5 minutos o menos.
+- **Certificado:** activa en el monitor web el aviso de vencimiento del certificado (14 días).
+- **Plan gratis de UptimeRobot:** revisa cada 5 minutos, así que no da margen para el criterio de 5 minutos.
+
+### 2. Checks de Healthchecks.io
+
+Crea un proyecto "Zona Gol", agrega la integración de correo (y Telegram si se usa) y dos checks:
+
+| Check | Calendario (*Cron*, zona `UTC`) | Gracia |
+| --- | --- | --- |
+| `zona · respaldo nocturno` | `30 9 * * *` | 1 h |
+| `zona · disco` | `*/30 * * * *` | 30 min |
+
+- **Respaldo nocturno:** avisa en cuanto el respaldo o la copia externa fallan (el script envía el código de salida y las últimas líneas del log). También avisa si a las 10:30 UTC no llegó el aviso de éxito, por ejemplo porque el cron no corrió.
+- **Disco:** avisa si el uso llega al límite o si deja de reportar, por ejemplo porque el VPS está apagado.
+
+Cada check tiene una **URL de ping**. Trátala como secreta: con ella cualquiera puede silenciar o falsear el check.
+
+### 3. Script y cron en el VPS
+
+[`coolify-monitor.sh`](coolify-monitor.sh) envuelve el respaldo y la copia externa (`nightly`) y mide el disco (`disk`). Cópialo como los otros scripts:
+
+```sh
+scp deploy/coolify-monitor.sh root@IP-del-VPS:/root/zona-monitor.sh
+ssh root@IP-del-VPS 'chmod 700 /root/zona-monitor.sh && sha256sum /root/zona-monitor.sh'
+```
+
+Compara el hash con `shasum -a 256 deploy/coolify-monitor.sh` en tu equipo.
+
+En el VPS, escribe las URLs con un editor, para que no queden en el historial de la terminal:
+
+```sh
+nano /root/zona-monitor.env
+```
+
+```sh
+HC_NIGHTLY_URL=https://hc-ping.com/<uuid-del-respaldo>
+HC_DISK_URL=https://hc-ping.com/<uuid-del-disco>
+# DISK_LIMIT=80
+# DISK_PATHS="/ /var/lib/docker"
+```
+
+```sh
+chmod 600 /root/zona-monitor.env
+```
+
+Reemplaza la tarea del respaldo, que ahora corre dentro de `nightly`, y agrega la del disco. La tarea de la vitrina no se toca:
+
+```sh
+(crontab -l 2>/dev/null | grep -v -e zona-backup.sh -e zona-monitor.sh
+ echo '30 9 * * * /root/zona-monitor.sh nightly 2>> /var/log/zona-backup.log'
+ echo '*/30 * * * * /root/zona-monitor.sh disk 2>> /var/log/zona-monitor.log') | crontab -
+crontab -l
+```
+
+`nightly` sigue escribiendo en `/var/log/zona-backup.log` las mismas líneas `ok` y `offsite ok`. Si un aviso no se puede enviar, lo anota en el log y no cambia el resultado del respaldo.
+
+### 4. Probar las alertas
+
+Hazlo **fuera de horario de jornada**. Anota en [`OPERACION_Y_SOPORTE.md` §5.6](../docs/operations/OPERACION_Y_SOPORTE.md) cuándo llegó cada aviso y quién lo atendió.
+
+| Prueba | Cómo | Resultado esperado |
+| --- | --- | --- |
+| Caída | En Coolify, **Stop** del servicio `web` durante 6 minutos y luego **Start** | Aviso de "Web" y de "API y base" en 5 minutos o menos, y aviso de recuperación |
+| Respaldo fallido | `ZONA_OFFSITE=/bin/false /root/zona-monitor.sh nightly` | Aviso inmediato de `zona · respaldo nocturno` con código 1 |
+| Recuperación del respaldo | `/root/zona-monitor.sh nightly` | El check vuelve a verde. Deja un respaldo y una copia externa nuevos |
+| Disco | `DISK_LIMIT=1 /root/zona-monitor.sh disk` y luego `/root/zona-monitor.sh disk` | Aviso de `zona · disco` y luego recuperación |
