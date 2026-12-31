@@ -12,8 +12,10 @@
 # Steps: check SHA256SUMS locally, upload to <remote>/<timestamp> without
 # overwriting anything already there, then verify the encrypted copy
 # against the local files (rclone cryptcheck). It never deletes remote
-# data: retention is a lifecycle rule in the bucket, so a key stolen from
-# this server cannot erase the off-site history.
+# data: retention is a lifecycle rule in the bucket, and the VPS key has no
+# deleteFiles. At most it can hide files, which the bucket keeps 30 more
+# days, so a key stolen from this server cannot erase the off-site history
+# before someone notices.
 #
 # Usage: zona-offsite.sh [backup-dir]   (default: newest in $BACKUPS)
 # Log: one line ending in "offsite ok <name> <size>" or "offsite FAILED".

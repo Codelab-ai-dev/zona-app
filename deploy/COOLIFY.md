@@ -155,13 +155,21 @@ Qué hace el script:
 - Lo sube a `<remoto>:<fecha-hora>/` sin sobrescribir nada que ya exista fuera (`--immutable`).
 - Verifica la copia cifrada contra los archivos locales (`rclone cryptcheck`).
 - Se niega a usar un remoto que no sea de tipo `crypt`: los respaldos incluyen documentos de identidad.
-- **Nunca borra** copias externas. La retención la aplica el bucket, así que una clave robada del VPS no puede borrar el historial.
+- **Nunca borra** copias externas. La retención la aplica el bucket. La clave del VPS no tiene `deleteFiles`: como mucho puede **ocultar** archivos, y lo oculto se conserva 30 días. Así una clave robada del VPS no puede borrar el historial antes de que alguien lo note.
 
 ### 1. Bucket y clave (Backblaze B2 u otro S3 compatible)
 
 1. Crea un bucket **privado**, por ejemplo `zona-respaldos-<algo-único>`.
-2. En **Lifecycle Settings**, elige una regla personalizada: ocultar archivos 35 días después de subirlos y borrarlos 1 día después de ocultarlos. Así se conservan al menos 30 días fuera del VPS.
-3. Crea una **Application Key** limitada a ese bucket con permisos de lectura y escritura **sin `deleteFiles`**. Anota `keyID` y `applicationKey` en el gestor de contraseñas.
+2. En **Lifecycle Settings**, elige una regla personalizada: ocultar archivos 35 días después de subirlos (**Days Till Hide = 35**) y borrarlos 30 días después de ocultarlos (**Days Till Delete = 30**). Cada copia queda disponible 35 días y, oculta, 30 más. **No uses 1 día** en el borrado: rclone y una clave sin `deleteFiles` pueden *ocultar* archivos, y con 1 día una clave robada del VPS bastaría para que B2 los borrara al día siguiente. Un archivo oculto se recupera desde la web de B2 con la cuenta principal.
+3. Crea una **Application Key** limitada a ese bucket **sin `deleteFiles`**. La opción "Read and Write" de la web lo incluye, así que créala con la CLI de B2 (`b2 account authorize` con la clave maestra):
+
+   ```sh
+   b2 key create --bucket <bucket> zona-vps-offsite listBuckets,listFiles,readFiles,writeFiles
+   b2 key create --bucket <bucket> zona-drill-readonly listBuckets,listFiles,readFiles   # para el simulacro
+   ```
+
+   Anota `keyID` y `applicationKey` de cada una en el gestor de contraseñas. La `applicationKey` solo se muestra una vez.
+4. Comprobación en el VPS, tras configurar rclone (paso 2): `rclone deletefile --b2-hard-delete zona-b2:<bucket>/<archivo-de-prueba>` debe fallar con `401`. Sin `--b2-hard-delete`, rclone solo oculta el archivo y no da error.
 
 ### 2. rclone en el VPS
 
