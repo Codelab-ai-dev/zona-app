@@ -58,6 +58,14 @@
 		reverse_proxy api:8080
 	}
 
+	# API and database check for the external uptime monitor (#113):
+	# {"status":"ok"}, or 503 {"status":"degraded"} when Postgres does not
+	# answer, and 502 when the API is down. Without this route /healthz fell
+	# through to the web app and answered 200 even with the API stopped.
+	handle /healthz {
+		reverse_proxy api:8080
+	}
+
 	# Public uploads (league/team/player images). Private files live in
 	# another volume that Caddy never mounts. They are public, so any origin
 	# may read them with CORS: the credential download draws the crest and

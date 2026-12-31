@@ -12,12 +12,14 @@ Llenar antes del primer ensayo con las ligas:
 |---|---|---|---|
 | Soporte técnico (primer contacto) | | | Días de jornada: desde 1 h antes del primer partido hasta 2 h después del último |
 | Respaldo técnico (accede al servidor) | | | |
+| Recibe las alertas automáticas (5.6) | | | Todos los días |
 | Responsable Liga A | | | |
 | Responsable Liga B | | | |
 
 ## 2. Antes de cada jornada
 
-- [ ] `curl -fsS https://<dominio>/healthz` responde `{"status":"ok"}`.
+- [ ] `curl -fsS https://<dominio>/healthz` responde `{"status":"ok"}`. Si responde HTML, falta la ruta `/healthz` de Caddy: redespliega `web`.
+- [ ] Los monitores de 5.6 están en verde y no hay alertas abiertas.
 - [ ] `make ps`: `db`, `api` y `web` aparecen `running (healthy)`.
 - [ ] `make backup` del día, con una copia fuera del servidor (ver 4.1).
 - [ ] La jornada está **publicada** (en **Calendario**) y los partidos tienen fecha, hora y cancha.
@@ -198,3 +200,23 @@ Si el sistema no está disponible durante una jornada:
 - Asistencia y resultado en papel: cédula arbitral con los mismos datos que pide la app (jugadores presentes, goles con minuto, tarjetas).
 - Al volver el servicio, capturar los resultados desde la web. La asistencia QR no se puede registrar después de finalizar el partido; anota en las observaciones del resultado quiénes asistieron.
 - Avisar a los responsables de liga cuando el servicio vuelva.
+
+### 5.6 Alertas automáticas
+
+Configuración en [`deploy/COOLIFY.md`](../../deploy/COOLIFY.md#monitoreo-y-alertas). Las recibe la persona de la sección 1.
+
+| Alerta | Qué significa | Qué hacer |
+|---|---|---|
+| **Web** caída | El sitio no responde | Tratar como S1 en día de jornada (5.2). Revisa el estado del VPS y de los servicios en Coolify, y el log de `web`. |
+| **API y base** caída (`/healthz` 502 o 503) | 502: la API no responde. 503: la base no responde | Log de `api` y `db` en Coolify (5.3). Si es tras un despliegue, revertir (5.4). |
+| **Respaldo nocturno** fallido | El respaldo o la copia externa terminaron con error. El aviso trae las últimas líneas | `tail -20 /var/log/zona-backup.log` en el VPS. Corrige y ejecuta `/root/zona-monitor.sh nightly` a mano. |
+| **Respaldo nocturno** sin aviso | El cron no corrió o el VPS estaba apagado a las 9:30 UTC | `crontab -l` y `systemctl status cron`. Ejecuta `nightly` a mano. |
+| **Disco** al límite | `/` o el directorio de Docker al 80 % o más | `df -h`, `du -sh /root/backups`, `docker system df`. Si los respaldos locales ocupan demasiado, baja `KEEP_DAYS`: la copia externa conserva el historial. |
+| **Disco** sin aviso | El VPS no reporta desde hace más de una hora | Revisa si el VPS está encendido (panel de Hostinger) y si responde por SSH. |
+
+Registro de pruebas y alertas reales:
+
+| Fecha | Alerta | Prueba o real | Recibida (hora, canal) | Atendió | Notas |
+|---|---|---|---|---|---|
+| | | | | | |
+
