@@ -37,6 +37,7 @@ Crea dos ligas independientes con jugadores y partidos, y una jornada programada
 | `make down` | Detiene todo (los datos se conservan). |
 | `make backup` | Copia la base de datos y los archivos subidos en `backups/<fecha>/`. |
 | `make restore FROM=backups/<fecha>` | **Reemplaza** los datos actuales por una copia (pide confirmación y verifica que no esté dañada). |
+| `make drill` | Simulacro: descarga la copia cifrada externa más reciente y la restaura en un stack aislado (`zona-drill`), sin tocar el de `make up`. Ver `docs/operations/OPERACION_Y_SOPORTE.md` §4.2. |
 | `make reset` | Detiene todo y **borra** la base de datos y los archivos. |
 | `make mcp-up` / `make mcp-down` / `make mcp-logs` | Servidor MCP para clientes de IA (#50). Apagado por defecto: requiere `MCP_PUBLIC=true` en `deploy/.env`. |
 
