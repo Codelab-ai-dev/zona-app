@@ -9,7 +9,7 @@
 # The repository is not on the server: copy this file to /root/zona-backup.sh.
 # It stops unless exactly one db- container and one volume of each kind
 # exist, so it never touches Coolify's own database. A failed run removes
-# its partial backup. Keep a copy off the server.
+# its partial backup. coolify-offsite.sh copies it off the server, encrypted.
 set -euo pipefail
 BACKUPS=${BACKUPS:-/root/backups}
 KEEP_DAYS=${KEEP_DAYS:-14}

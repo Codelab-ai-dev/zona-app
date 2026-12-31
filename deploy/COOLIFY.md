@@ -143,5 +143,60 @@ La primera ejecución debe terminar con `ok /root/backups/<fecha-hora> <tamaño>
 - **Revisión:** en `/var/log/zona-backup.log` cada noche debe aparecer una línea `ok`, y nunca `backup FAILED`.
 - **Retención:** se conservan 14 días (variable `KEEP_DAYS`). Las carpetas usan la hora UTC.
 - **A mano:** ejecuta `/root/zona-backup.sh` antes de cada redeploy y de cada jornada.
-- **Fuera del VPS:** copia los respaldos a otro sitio. Contienen datos personales: guárdalos cifrados.
+- **Fuera del VPS:** el respaldo local se pierde junto con el servidor. Configura la copia cifrada de la sección siguiente.
 - **Restauración:** la restauración y el simulacro están en [`docs/operations/OPERACION_Y_SOPORTE.md`](../docs/operations/OPERACION_Y_SOPORTE.md).
+
+## Copia fuera del VPS
+
+[`coolify-offsite.sh`](coolify-offsite.sh) sube cada respaldo correcto a un bucket externo, **cifrado** con rclone. Si el VPS se pierde, los datos se recuperan desde ahí con el simulacro de [`OPERACION_Y_SOPORTE.md` §4.2](../docs/operations/OPERACION_Y_SOPORTE.md).
+
+Qué hace el script:
+- Comprueba las sumas `SHA256SUMS` del respaldo antes de subirlo.
+- Lo sube a `<remoto>:<fecha-hora>/` sin sobrescribir nada que ya exista fuera (`--immutable`).
+- Verifica la copia cifrada contra los archivos locales (`rclone cryptcheck`).
+- Se niega a usar un remoto que no sea de tipo `crypt`: los respaldos incluyen documentos de identidad.
+- **Nunca borra** copias externas. La retención la aplica el bucket, así que una clave robada del VPS no puede borrar el historial.
+
+### 1. Bucket y clave (Backblaze B2 u otro S3 compatible)
+
+1. Crea un bucket **privado**, por ejemplo `zona-respaldos-<algo-único>`.
+2. En **Lifecycle Settings**, elige una regla personalizada: ocultar archivos 35 días después de subirlos y borrarlos 1 día después de ocultarlos. Así se conservan al menos 30 días fuera del VPS.
+3. Crea una **Application Key** limitada a ese bucket con permisos de lectura y escritura **sin `deleteFiles`**. Anota `keyID` y `applicationKey` en el gestor de contraseñas.
+
+### 2. rclone en el VPS
+
+```sh
+ssh root@IP-del-VPS
+apt-get update && apt-get install -y rclone
+rclone config
+```
+
+En el asistente interactivo (así las claves no quedan en el historial de la terminal):
+
+1. **n** (nuevo remoto) → nombre `zona-b2` → tipo `b2` → `account` = keyID, `key` = applicationKey. El resto por defecto.
+2. **n** → nombre `zona-offsite` → tipo `crypt` → `remote` = `zona-b2:<bucket>/zona` → `filename_encryption` = `standard` → `directory_name_encryption` = `true` → contraseña: **g** (generar, 256 bits) → segunda contraseña (salt): **g** también.
+3. **Guarda las dos contraseñas generadas en el gestor de contraseñas** junto con la clave de B2. Sin ellas los respaldos externos **no se pueden descifrar**. El simulacro se hace configurando rclone desde el gestor, no copiando el archivo del VPS: así se comprueba que esas contraseñas sirven.
+
+```sh
+chmod 600 /root/.config/rclone/rclone.conf
+rclone config show zona-offsite | grep type    # type = crypt
+```
+
+### 3. Script y cron
+
+Desde tu equipo:
+
+```sh
+scp deploy/coolify-offsite.sh root@IP-del-VPS:/root/zona-offsite.sh
+ssh root@IP-del-VPS 'chmod 700 /root/zona-offsite.sh && /root/zona-offsite.sh'
+```
+
+Debe terminar con `offsite ok <fecha-hora> <tamaño>`. Después cambia la tarea de cron del respaldo para que la copia externa corra solo si el respaldo terminó bien:
+
+```sh
+(crontab -l 2>/dev/null | grep -v zona-backup.sh; echo '30 9 * * * { /root/zona-backup.sh && /root/zona-offsite.sh; } >> /var/log/zona-backup.log 2>&1') | crontab -
+```
+
+- **Revisión:** en `/var/log/zona-backup.log` cada noche deben aparecer una línea `ok` y una `offsite ok`, y nunca `FAILED`. Las alertas automáticas se configuran en #113.
+- **Variables opcionales:** `OFFSITE_REMOTE` (por defecto `zona-offsite:`), `BACKUPS` y `RCLONE`.
+- **Un respaldo concreto:** `/root/zona-offsite.sh /root/backups/<fecha-hora>`.

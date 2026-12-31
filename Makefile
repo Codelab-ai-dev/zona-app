@@ -2,7 +2,7 @@
 COMPOSE_BIN := $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo docker-compose)
 COMPOSE := $(COMPOSE_BIN) -f deploy/compose.yml --env-file deploy/.env
 
-.PHONY: env up seed admin backup restore down logs ps reset mcp-up mcp-down mcp-logs
+.PHONY: env up seed admin backup restore drill down logs ps reset mcp-up mcp-down mcp-logs
 
 # Creates deploy/.env with random secrets (only if it doesn't exist yet).
 env:
@@ -42,6 +42,11 @@ backup:
 restore:
 	@test -n "$(FROM)" || { echo "usage: make restore FROM=backups/<timestamp>"; exit 1; }
 	@COMPOSE="$(COMPOSE)" deploy/restore.sh "$(FROM)"
+
+# Restore drill from the encrypted off-site copy into an isolated stack
+# (zona-drill); `make up` data is untouched. FROM=<timestamp> or a local dir.
+drill:
+	@deploy/restore-drill.sh $(FROM)
 
 down:
 	$(COMPOSE) --profile mcp down

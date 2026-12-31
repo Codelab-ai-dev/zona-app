@@ -104,7 +104,7 @@ Contienen datos personales. Los permisos son solo para el usuario y `backups/` n
 | Diario, de madrugada | `make backup` por cron. |
 | Antes de cada jornada | `make backup` manual (sección 2). |
 | Antes de cada despliegue o cambio de versión | `make backup`: es el punto de retorno si la versión nueva falla (ver 5.4). |
-| Después de cada respaldo | Copiar la carpeta fuera del servidor y conservar al menos 14 días. |
+| Después de cada respaldo | Copia cifrada fuera del servidor, automática en producción (`coolify-offsite.sh`, ver [`deploy/COOLIFY.md`](../../deploy/COOLIFY.md#copia-fuera-del-vps)). Se conserva al menos 30 días fuera y 14 en el servidor. |
 
 Ejemplo de cron. Ajusta la ruta y el usuario; `make` debe encontrar `docker` en el `PATH`:
 
@@ -114,24 +114,38 @@ Ejemplo de cron. Ajusta la ruta y el usuario; `make` debe encontrar `docker` en 
 
 ### 4.2 Simulacro de restauración
 
-Hazlo **antes de enero** y luego cada mes. **Nunca la primera vez en producción:** `make restore` reemplaza los datos del servidor donde se ejecuta. Usa una segunda máquina o VM con el mismo `deploy/` y un `deploy/.env` propio.
+Hazlo **antes de la primera jornada oficial** y luego cada mes, siempre **desde la copia externa**: es la que queda si se pierde el servidor. **Nunca en producción.** Usa tu equipo o una VM con Docker y este repositorio.
 
-1. En producción: `make backup` y copia la carpeta al equipo de simulacro.
-2. En el equipo de simulacro: `make up` y luego `make restore FROM=backups/<fecha-hora>`. El script verifica las sumas, pide escribir `restaurar`, detiene la API y la web, reemplaza base y archivos, y vuelve a levantar todo. Al arrancar, la API aplica migraciones pendientes (`MIGRATE_ON_START`), así que un respaldo de una versión anterior queda al día.
-3. Verificación:
-   - [ ] `/healthz` responde `ok`.
+El simulacro mide dos cosas:
+- **Tiempo de restauración (RTO observado):** cuánto tarda volver a tener el servicio con los datos.
+- **Antigüedad de la copia (RPO observado):** cuántas horas de datos se perderían si se restaurara esa copia.
+
+1. **rclone desde el gestor de contraseñas.** En el equipo de simulacro, configura los remotos `zona-b2` y `zona-offsite` como en [`deploy/COOLIFY.md`](../../deploy/COOLIFY.md#copia-fuera-del-vps), escribiendo las contraseñas guardadas en el gestor. **No copies `rclone.conf` del VPS:** así compruebas que esas contraseñas descifran los respaldos. Usa una clave de B2 de solo lectura para el simulacro.
+2. **Restauración:** `make env` (si no existe `deploy/.env`) y luego:
+
+   ```sh
+   deploy/restore-drill.sh                    # la copia más reciente
+   deploy/restore-drill.sh 20270105-093000    # una copia concreta
+   ```
+
+   El script descarga y descifra la copia, verifica las sumas y la restaura en un stack aislado (`zona-drill`, web en `http://127.0.0.1:18088`, API en `127.0.0.1:18080`). **No toca** el stack de `make up`. Se niega a correr si `deploy/.env` dice `APP_ENV=production`.
+3. **Comprobaciones automáticas** (el script las imprime con ✓/✗): `/healthz`, número de ligas, usuarios y partidos finalizados, versión de migraciones, archivos públicos y privados, y que la web sirva un logo.
+4. **Comprobaciones manuales** en `http://127.0.0.1:18088`:
    - [ ] Un admin de cada liga inicia sesión en la web.
    - [ ] La tabla, los goleadores y la última jornada coinciden con producción a la hora del respaldo.
    - [ ] Se ven el logo de una liga y la foto de un jugador (archivos públicos).
    - [ ] Un documento de identidad se puede abrir desde **Verificación** (archivos privados).
    - [ ] La app móvil, apuntando al equipo de simulacro, inicia sesión y ve la jornada.
-4. Registra el simulacro:
+5. **Registro:** copia la fila que imprime el script, completa la verificación manual y el responsable. No anotes datos personales.
+6. **Limpieza:** ejecuta el comando que imprime el script al final. Borra el stack del simulacro y la copia descargada, que contiene datos personales.
 
-| Fecha | Respaldo usado | Tamaño | Tiempo de restauración | Verificación | Responsable |
-|---|---|---|---|---|---|
-| | | | | | |
+| Fecha | Respaldo usado | Tamaño | Antigüedad de la copia | Tiempo de restauración | Verificación | Responsable |
+|---|---|---|---|---|---|---|
+| | | | | | | |
 
-**Comprobado durante la preparación de esta guía:** un `pg_dump --format=custom --no-owner` de una base con las dos ligas de ensayo, restaurado con `pg_restore --no-owner --exit-on-error` en una base vacía de PostgreSQL 16 con pgvector, conservó cuentas, ligas, equipos, jugadores, partidos, estadísticas y la versión de migraciones. La API arrancó sobre la base restaurada e inició sesión. **Todavía falta** el simulacro completo con `make restore`, que incluye los archivos, en un equipo separado.
+Si falla el descifrado (`Skipping undecryptable dir name` o "no backups found"), las contraseñas del gestor no coinciden con las del VPS: **corrígelo antes de la siguiente jornada**, porque significa que hoy no hay copia externa recuperable.
+
+**Comprobado durante la preparación de esta guía:** un `pg_dump --format=custom --no-owner` de una base con las dos ligas de ensayo, restaurado con `pg_restore --no-owner --exit-on-error` en una base vacía de PostgreSQL 16 con pgvector, conservó cuentas, ligas, equipos, jugadores, partidos, estadísticas y la versión de migraciones. El recorrido completo de `restore-drill.sh` (copia cifrada → descarga → restauración aislada → comprobaciones) se probó con un remoto cifrado local. **Todavía falta** el simulacro con el bucket real y un respaldo de producción.
 
 ## 5. Procedimiento de soporte
 
