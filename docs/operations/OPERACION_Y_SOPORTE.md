@@ -141,11 +141,12 @@ El simulacro mide dos cosas:
 
 | Fecha | Respaldo usado | Tamaño | Antigüedad de la copia | Tiempo de restauración | Verificación | Responsable |
 |---|---|---|---|---|---|---|
+| 2026-12-31 | El más reciente de B2 (`20261231-211112`) | 3.4 MB | < 1 h | No registrado | Automática 5/5 y manual completa, según lo reportado; cifras exactas no capturadas. rclone configurado desde el gestor con la clave de solo lectura. | Responsable de operación |
 | | | | | | | |
 
 Si falla el descifrado (`Skipping undecryptable dir name` o "no backups found"), las contraseñas del gestor no coinciden con las del VPS: **corrígelo antes de la siguiente jornada**, porque significa que hoy no hay copia externa recuperable.
 
-**Comprobado durante la preparación de esta guía:** un `pg_dump --format=custom --no-owner` de una base con las dos ligas de ensayo, restaurado con `pg_restore --no-owner --exit-on-error` en una base vacía de PostgreSQL 16 con pgvector, conservó cuentas, ligas, equipos, jugadores, partidos, estadísticas y la versión de migraciones. El recorrido completo de `restore-drill.sh` (copia cifrada → descarga → restauración aislada → comprobaciones) se probó con un remoto cifrado local. **Todavía falta** el simulacro con el bucket real y un respaldo de producción.
+**Comprobado durante la preparación de esta guía:** un `pg_dump --format=custom --no-owner` de una base con las dos ligas de ensayo, restaurado con `pg_restore --no-owner --exit-on-error` en una base vacía de PostgreSQL 16 con pgvector, conservó cuentas, ligas, equipos, jugadores, partidos, estadísticas y la versión de migraciones. El recorrido completo de `restore-drill.sh` (copia cifrada → descarga → restauración aislada → comprobaciones) se probó con un remoto cifrado local. El 2026-12-31 se hizo el primer simulacro con el bucket real y un respaldo de producción (fila de la tabla). En el siguiente, copia la fila que imprime el script para dejar el tiempo y la antigüedad exactos.
 
 ## 5. Procedimiento de soporte
 
