@@ -182,13 +182,24 @@ Qué hace el script:
 
 ```sh
 ssh root@IP-del-VPS
-apt-get update && apt-get install -y rclone
+```
+
+Instala rclone **desde su sitio oficial**, no con `apt`. El de Ubuntu 24.04 (v1.60) se autentica con la API v1 de B2, que rechaza las claves limitadas a un bucket creadas con la CLI actual (`400 bad_request: not currently supported on API version number 1`).
+
+```sh
+cd /tmp
+ARCH=$(dpkg --print-architecture)
+V=$(curl -fsS https://downloads.rclone.org/version.txt | awk '{print $2}')
+curl -fsSLO "https://downloads.rclone.org/$V/rclone-$V-linux-$ARCH.deb"
+curl -fsSL "https://downloads.rclone.org/$V/SHA256SUMS" | grep " rclone-$V-linux-$ARCH.deb\$" | sha256sum -c -   # debe decir OK
+dpkg -i "rclone-$V-linux-$ARCH.deb" && rm "rclone-$V-linux-$ARCH.deb"
+rclone version
 rclone config
 ```
 
 En el asistente interactivo (así las claves no quedan en el historial de la terminal):
 
-1. **n** (nuevo remoto) → nombre `zona-b2` → tipo `b2` → `account` = keyID, `key` = applicationKey. El resto por defecto.
+1. **n** (nuevo remoto) → nombre `zona-b2` → tipo `b2` → `account` = keyID **de `zona-vps-offsite`**, `key` = su applicationKey. El resto por defecto. **Nunca uses aquí la clave maestra** (su keyID es el ID de la cuenta, de 12 caracteres): puede borrar todo. `rclone config show zona-b2 | grep '^account'` debe mostrar el keyID de `zona-vps-offsite`.
 2. **n** → nombre `zona-offsite` → tipo `crypt` → `remote` = `zona-b2:<bucket>/zona` → `filename_encryption` = `standard` → `directory_name_encryption` = `true` → contraseña: **g** (generar, 256 bits) → segunda contraseña (salt): **g** también.
 3. **Guarda las dos contraseñas generadas en el gestor de contraseñas** junto con la clave de B2. Sin ellas los respaldos externos **no se pueden descifrar**. El simulacro se hace configurando rclone desde el gestor, no copiando el archivo del VPS: así se comprueba que esas contraseñas sirven.
 
