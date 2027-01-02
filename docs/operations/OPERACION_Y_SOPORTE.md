@@ -222,6 +222,6 @@ Registro de pruebas y alertas reales:
 | 2027-01-02 | Respaldo nocturno recuperado | Prueba: `nightly`, 01:22 UTC | Sí, correo | Responsable de operación | `offsite ok 20270102-012215` |
 | 2027-01-02 | Disco al límite | Prueba: `DISK_LIMIT=1 … disk`, 01:23 UTC | Sí, correo | Responsable de operación | `exit=1`; la siguiente corrida recuperó el check |
 | 2027-01-02 | Disco recuperado | Prueba: `disk`, 01:23 UTC | Sí, correo | Responsable de operación | |
-| 2027-01-02 | Sitio caído (UptimeRobot) | Prueba: **Stop** de la aplicación en Coolify y luego **Start** | Sí, aviso de caída y de recuperación | Responsable de operación | Tiempo hasta el aviso no anotado. En la siguiente prueba, anotar las horas para confirmar los 5 minutos o menos |
+| 2027-01-02 | Sitio caído (UptimeRobot) | Prueba: **Stop** de la aplicación en Coolify a las 19:25 (hora de México) y luego **Start** | Sí: caída registrada a las 19:26, **alrededor de 1 minuto** después; aviso de recuperación también recibido | Responsable de operación | Cumple el objetivo de 5 minutos o menos |
 | | | | | | |
 
