@@ -218,5 +218,10 @@ Registro de pruebas y alertas reales:
 
 | Fecha | Alerta | Prueba o real | Recibida (hora, canal) | Atendió | Notas |
 |---|---|---|---|---|---|
+| 2027-01-02 | Respaldo nocturno fallido (Healthchecks.io) | Prueba: `ZONA_OFFSITE=/bin/false … nightly`, 01:21 UTC | Sí, correo | Responsable de operación | `exit=1`; hora exacta de llegada no anotada |
+| 2027-01-02 | Respaldo nocturno recuperado | Prueba: `nightly`, 01:22 UTC | Sí, correo | Responsable de operación | `offsite ok 20270102-012215` |
+| 2027-01-02 | Disco al límite | Prueba: `DISK_LIMIT=1 … disk`, 01:23 UTC | Sí, correo | Responsable de operación | `exit=1`; la siguiente corrida recuperó el check |
+| 2027-01-02 | Disco recuperado | Prueba: `disk`, 01:23 UTC | Sí, correo | Responsable de operación | |
+| 2027-01-02 | Sitio caído (UptimeRobot) | Prueba: **Stop** de la aplicación en Coolify y luego **Start** | Sí, aviso de caída y de recuperación | Responsable de operación | Tiempo hasta el aviso no anotado. En la siguiente prueba, anotar las horas para confirmar los 5 minutos o menos |
 | | | | | | |
 

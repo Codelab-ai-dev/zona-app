@@ -233,25 +233,24 @@ Tres señales, todas vigiladas **desde fuera del VPS**: un monitor dentro del se
 
 | Señal | Servicio | Qué detecta |
 | --- | --- | --- |
-| Disponibilidad | Better Stack Uptime (plan gratis, cada 3 min) | Sitio caído, API o base caídas (`/healthz`), certificado por vencer |
+| Disponibilidad | UptimeRobot (plan gratis, sin tarjeta, cada 5 min) | Sitio caído, API o base caídas (`/healthz`) |
 | Respaldo nocturno | Healthchecks.io (plan gratis) | Respaldo o copia externa fallidos, o que no corrieron |
 | Disco | Healthchecks.io | Disco al 80 % o más. Además, que el VPS dejó de reportar |
 
 `/healthz` responde `{"status":"ok"}` cuando la API y la base contestan. Da `503` si la base no responde y `502` si la API está caída. Antes de esta ruta, `/healthz` devolvía la página de la web con `200` aunque la API estuviera detenida. Hay que **redesplegar** el servicio `web` para que la ruta exista, porque el `Caddyfile` va dentro de su imagen.
 
-### 1. Disponibilidad (Better Stack)
+### 1. Disponibilidad (UptimeRobot)
 
-Crea dos monitores HTTP, con alerta por correo y por la app o Telegram de quien atiende:
+Crea dos monitores, con alerta por correo y por la app móvil de UptimeRobot de quien atiende (*Integrations & Team → Alert contacts*):
 
-| Monitor | URL | Condición |
-| --- | --- | --- |
-| Web | `https://<dominio>/` | Responde 200 |
-| API y base | `https://<dominio>/healthz` | Responde 200 y contiene `"status":"ok"` (*keyword*) |
+| Monitor | Tipo | URL | Condición |
+| --- | --- | --- | --- |
+| Zona · Web | HTTP(s) | `https://<dominio>/` | Responde 2xx |
+| Zona · API y base | Keyword | `https://<dominio>/healthz` | Alerta si `"status":"ok"` **no existe** en la respuesta |
 
-- **Intervalo:** 3 minutos.
-- **Periodo de confirmación:** el mínimo. Así una caída avisa en 5 minutos o menos.
-- **Certificado:** activa en el monitor web el aviso de vencimiento del certificado (14 días).
-- **Plan gratis de UptimeRobot:** revisa cada 5 minutos, así que no da margen para el criterio de 5 minutos.
+- **Intervalo:** 5 minutos, el mínimo del plan gratis. Una caída se detecta en 5 minutos o menos. Confírmalo con la prueba de caída (paso 4). Si el aviso tarda más, pasa a un servicio con revisión cada minuto, como HetrixTools.
+- **Better Stack** revisa cada 3 minutos, pero pide tarjeta incluso en el plan gratis.
+- **Certificado:** el aviso de vencimiento del certificado es de pago en UptimeRobot. Coolify lo renueva solo. Si la renovación falla, el monitor Web avisa cuando el sitio deja de abrir.
 
 ### 2. Checks de Healthchecks.io
 
