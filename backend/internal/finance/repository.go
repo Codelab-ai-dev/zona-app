@@ -377,6 +377,36 @@ func (r *PGRepository) CreateTransaction(ctx context.Context, leagueID uuid.UUID
 	return scanTransaction(row)
 }
 
+// RefsOutsideLeague implements Repository.
+func (r *PGRepository) RefsOutsideLeague(ctx context.Context, leagueID uuid.UUID, refs LeagueRefs) ([]string, error) {
+	var tournamentOK, teamOK, playerOK, matchOK bool
+	err := r.db.QueryRow(ctx, `
+		SELECT
+			$2::uuid IS NULL OR EXISTS (SELECT 1 FROM public.tournaments WHERE id = $2 AND league_id = $1),
+			$3::uuid IS NULL OR EXISTS (SELECT 1 FROM public.teams WHERE id = $3 AND league_id = $1),
+			$4::uuid IS NULL OR EXISTS (
+				SELECT 1 FROM public.players p JOIN public.teams t ON t.id = p.team_id
+				WHERE p.id = $4 AND t.league_id = $1),
+			$5::uuid IS NULL OR EXISTS (
+				SELECT 1 FROM public.matches m JOIN public.tournaments t ON t.id = m.tournament_id
+				WHERE m.id = $5 AND t.league_id = $1)`,
+		leagueID, refs.TournamentID, refs.TeamID, refs.PlayerID, refs.MatchID,
+	).Scan(&tournamentOK, &teamOK, &playerOK, &matchOK)
+	if err != nil {
+		return nil, fmt.Errorf("check transaction references: %w", err)
+	}
+	var outside []string
+	for _, c := range []struct {
+		ok   bool
+		name string
+	}{{tournamentOK, "tournament_id"}, {teamOK, "team_id"}, {playerOK, "player_id"}, {matchOK, "match_id"}} {
+		if !c.ok {
+			outside = append(outside, c.name)
+		}
+	}
+	return outside, nil
+}
+
 // UpdateTransaction updates a transaction's mutable fields.
 func (r *PGRepository) UpdateTransaction(ctx context.Context, transactionID uuid.UUID, leagueID uuid.UUID, updates *UpdateTransactionRequest, updatedBy uuid.UUID) (*Transaction, error) {
 	cols := []string{}

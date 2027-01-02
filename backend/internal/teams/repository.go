@@ -93,6 +93,19 @@ func (r *PGRepository) GetTeamsByLeague(ctx context.Context, leagueID uuid.UUID,
 	return teams, nil
 }
 
+// CountPlayersInLeague implements Repository.
+func (r *PGRepository) CountPlayersInLeague(ctx context.Context, leagueID uuid.UUID, playerIDs []uuid.UUID) (int, error) {
+	var n int
+	err := r.db.QueryRow(ctx, `
+		SELECT count(DISTINCT p.id)
+		FROM public.players p JOIN public.teams t ON t.id = p.team_id
+		WHERE t.league_id = $1 AND p.id = ANY($2)`, leagueID, playerIDs).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("count players in league: %w", err)
+	}
+	return n, nil
+}
+
 // GetTeamsByOwner returns all active teams owned by a user.
 func (r *PGRepository) GetTeamsByOwner(ctx context.Context, ownerID uuid.UUID, limit, offset int) ([]Team, error) {
 	if limit > 200 {

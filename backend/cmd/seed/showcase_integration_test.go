@@ -23,7 +23,15 @@ func showcaseState(t *testing.T, pool *pgxpool.Pool) (id uuid.UUID, teams, accou
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM public.teams WHERE league_id = $1`, id).Scan(&teams); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM auth.users`).Scan(&accounts); err != nil {
+	// Accounts tied to the showcase (league members and team owners) other
+	// than its admin, which the test checks is the existing super admin. Counting
+	// every auth.users row instead breaks when other packages create users in
+	// the shared test database at the same time (go test runs packages in
+	// parallel).
+	if err := pool.QueryRow(ctx, `
+		SELECT count(*) FROM public.users u
+		WHERE (u.league_id = $1 OR u.id IN (SELECT owner_id FROM public.teams WHERE league_id = $1))
+		  AND u.id <> (SELECT admin_id FROM public.leagues WHERE id = $1)`, id).Scan(&accounts); err != nil {
 		t.Fatal(err)
 	}
 	return id, teams, accounts
@@ -54,10 +62,7 @@ func TestShowcase_Integration(t *testing.T) {
 	if _, err := pool.Exec(ctx, `DELETE FROM public.leagues WHERE slug = $1`, showcase.slug); err != nil {
 		t.Fatal(err)
 	}
-	var before int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM auth.users`).Scan(&before); err != nil {
-		t.Fatal(err)
-	}
+	const before = 0 // the showcase creates no account (see showcaseState)
 
 	if err := runShowcase(ctx, false); err != nil {
 		t.Fatalf("create: %v", err)
