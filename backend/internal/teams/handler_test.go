@@ -57,6 +57,10 @@ func (r *fakeRepository) GetTeamsByLeague(ctx context.Context, leagueID uuid.UUI
 	return []Team{}, nil
 }
 
+func (r *fakeRepository) CountPlayersInLeague(ctx context.Context, leagueID uuid.UUID, playerIDs []uuid.UUID) (int, error) {
+	return len(playerIDs), nil
+}
+
 func (r *fakeRepository) GetTeamsByOwner(ctx context.Context, ownerID uuid.UUID, limit, offset int) ([]Team, error) {
 	var result []Team
 	for _, team := range r.teams {

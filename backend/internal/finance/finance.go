@@ -473,6 +473,20 @@ type Repository interface {
 
 	// Auto-generation
 	GenerateFinesFromMatch(ctx context.Context, matchID uuid.UUID, leagueID uuid.UUID, createdBy *uuid.UUID) (*GenerateFinesResult, error)
+
+	// RefsOutsideLeague returns the JSON names of the given references
+	// (tournament_id, team_id, player_id, match_id; nil ones are skipped)
+	// that do not exist in the league.
+	RefsOutsideLeague(ctx context.Context, leagueID uuid.UUID, refs LeagueRefs) ([]string, error)
+}
+
+// LeagueRefs are the optional references a transaction may carry; each must
+// belong to the transaction's league (#133).
+type LeagueRefs struct {
+	TournamentID *uuid.UUID
+	TeamID       *uuid.UUID
+	PlayerID     *uuid.UUID
+	MatchID      *uuid.UUID
 }
 
 // Helpers

@@ -623,12 +623,21 @@ func (s *Service) BatchUpdatePlayerQRCodes(ctx context.Context, caller auth.Prin
 		})
 	}
 
-	// Verify all players belong to this league (single SQL query)
-	// For now, we just count to ensure all are in the league
-	// In a real implementation, this would trigger QR code generation/updates
-	// but that's external to this service (likely handled by a job queue or hooks)
-
-	return len(playerIDs), nil
+	// Every player must belong to this league (#133). QR codes are derived
+	// from the player id, so nothing is written here: the count confirms
+	// which players the caller may print.
+	unique := map[uuid.UUID]struct{}{}
+	for _, id := range playerIDs {
+		unique[id] = struct{}{}
+	}
+	n, err := s.repo.CountPlayersInLeague(ctx, leagueID, playerIDs)
+	if err != nil {
+		return 0, err
+	}
+	if n != len(unique) {
+		return 0, httpx.ErrNotFound
+	}
+	return n, nil
 }
 
 // checkStaffLimit applies the tournament's max_coaching_staff to team owners.

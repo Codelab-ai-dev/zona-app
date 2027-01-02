@@ -177,6 +177,12 @@ func (f *FakeRepository) RegisterPayment(ctx context.Context, transactionID uuid
 	return txn, nil
 }
 
+// RefsOutsideLeague accepts every reference: handler tests do not model
+// other leagues (the integration tests do).
+func (f *FakeRepository) RefsOutsideLeague(ctx context.Context, leagueID uuid.UUID, refs LeagueRefs) ([]string, error) {
+	return nil, nil
+}
+
 func (f *FakeRepository) GetTeamBalance(ctx context.Context, teamID uuid.UUID, leagueID uuid.UUID) (*TeamBalance, error) {
 	bal := f.teamBalances[teamID]
 	if bal == nil || bal.LeagueID != leagueID {

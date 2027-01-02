@@ -373,6 +373,10 @@ type Tournament struct {
 type Repository interface {
 	verificationRepository
 
+	// CountPlayersInLeague counts how many of the given players belong to a
+	// team of the league.
+	CountPlayersInLeague(ctx context.Context, leagueID uuid.UUID, playerIDs []uuid.UUID) (int, error)
+
 	// Teams
 	GetTeamByID(ctx context.Context, teamID uuid.UUID) (Team, error)
 	GetTeamsByLeague(ctx context.Context, leagueID uuid.UUID, limit, offset int) ([]Team, error)

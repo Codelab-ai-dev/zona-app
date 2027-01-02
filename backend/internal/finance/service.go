@@ -89,10 +89,31 @@ func (s *Service) UpdateConfig(ctx context.Context, caller auth.Principal, leagu
 
 // GetTransaction fetches a single transaction.
 func (s *Service) GetTransaction(ctx context.Context, caller auth.Principal, leagueID uuid.UUID, transactionID uuid.UUID) (*Transaction, error) {
-	if err := s.authz.CanManageLeague(ctx, caller, leagueID); err == nil {
-		return s.repo.GetTransactionByLeague(ctx, transactionID, leagueID)
+	if err := s.authz.CanManageLeague(ctx, caller, leagueID); err != nil {
+		return nil, httpx.ErrForbidden
 	}
-	return nil, httpx.ErrForbidden
+	txn, err := s.repo.GetTransactionByLeague(ctx, transactionID, leagueID)
+	if err != nil {
+		return nil, err
+	}
+	if txn == nil {
+		// Another league's transaction, or none: 404, never "200 null".
+		return nil, httpx.ErrNotFound
+	}
+	return txn, nil
+}
+
+// teamInLeague answers 404 when the team is not one of the league's, so a
+// league's path never reads another league's team.
+func (s *Service) teamInLeague(ctx context.Context, leagueID, teamID uuid.UUID) error {
+	outside, err := s.repo.RefsOutsideLeague(ctx, leagueID, LeagueRefs{TeamID: &teamID})
+	if err != nil {
+		return err
+	}
+	if len(outside) > 0 {
+		return httpx.ErrNotFound
+	}
+	return nil
 }
 
 // ListTransactions lists transactions for a league (league admins only).
@@ -111,15 +132,13 @@ func (s *Service) ListTransactions(ctx context.Context, caller auth.Principal, l
 
 // ListTeamTransactions lists transactions for a specific team (team owner or league admin).
 func (s *Service) ListTeamTransactions(ctx context.Context, caller auth.Principal, leagueID uuid.UUID, teamID uuid.UUID, filters *ListTransactionsFilters) ([]Transaction, error) {
-	if err := s.authz.CanManageLeague(ctx, caller, leagueID); err == nil {
-		return s.repo.ListTeamTransactions(ctx, leagueID, teamID, filters)
+	if s.authz.CanManageLeague(ctx, caller, leagueID) != nil && s.authz.CanManageTeam(ctx, caller, teamID) != nil {
+		return nil, httpx.ErrForbidden
 	}
-
-	if err := s.authz.CanManageTeam(ctx, caller, teamID); err == nil {
-		return s.repo.ListTeamTransactions(ctx, leagueID, teamID, filters)
+	if err := s.teamInLeague(ctx, leagueID, teamID); err != nil {
+		return nil, err
 	}
-
-	return nil, httpx.ErrForbidden
+	return s.repo.ListTeamTransactions(ctx, leagueID, teamID, filters)
 }
 
 // CreateTransaction creates a new transaction.
@@ -129,6 +148,22 @@ func (s *Service) CreateTransaction(ctx context.Context, caller auth.Principal, 
 	}
 
 	if errs := req.Validate(); len(errs) > 0 {
+		return nil, httpx.Validation(errs)
+	}
+
+	// Every reference must belong to this league (#133): otherwise a league
+	// could charge another league's team, and that team's owner would see it.
+	outside, err := s.repo.RefsOutsideLeague(ctx, leagueID, LeagueRefs{
+		TournamentID: req.TournamentID, TeamID: req.TeamID, PlayerID: req.PlayerID, MatchID: req.MatchID,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("create transaction: %w", err)
+	}
+	if len(outside) > 0 {
+		errs := map[string]string{}
+		for _, f := range outside {
+			errs[f] = "no pertenece a esta liga"
+		}
 		return nil, httpx.Validation(errs)
 	}
 
@@ -238,6 +273,9 @@ func (s *Service) GetTeamBalance(ctx context.Context, caller auth.Principal, lea
 
 	if !canManageLeague && !canManageTeam {
 		return nil, httpx.ErrForbidden
+	}
+	if err := s.teamInLeague(ctx, leagueID, teamID); err != nil {
+		return nil, err
 	}
 
 	balance, err := s.repo.GetTeamBalance(ctx, teamID, leagueID)
